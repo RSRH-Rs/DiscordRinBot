@@ -1,5 +1,5 @@
 {%- extends '_console_base.html' -%}
-{%- from '_console_macros.html' import icon, nav_item, row, toggle, num, upload, page_head, tabs, tab_panel -%}
+{%- from '_console_macros.html' import icon, nav_item, row, toggle, num, upload, page_head, tabs, tab_panel, preview_pane -%}
 {%- set active_guild_id = guild.id -%}
 {%- set module_groups = [
     ('community', [('welcome', 'smile-plus'), ('roles', 'tags'), ('leveling', 'trophy'), ('giveaway', 'gift')]),
@@ -129,11 +129,7 @@
             </div>
             {% endcall %}
         </div>
-        <details class="message-preview" id="welcome-preview" open>
-            <summary>{{ tr('preview.title') }}</summary>
-            <div class="preview-content" id="welcome-preview-content"></div>
-            <p class="preview-disclaimer">{{ tr('preview.disclaimer') }}</p>
-        </details>
+        {{ preview_pane('welcome') }}
     </div>
 </section>
 
@@ -173,11 +169,7 @@
                 <div class="item-list" id="rr-existing"></div>
             </details>
         </div>
-        <details class="message-preview" id="roles-preview" open>
-            <summary>{{ tr('preview.title') }}</summary>
-            <div class="preview-content" id="roles-preview-content"></div>
-            <p class="preview-disclaimer">{{ tr('preview.disclaimer') }}</p>
-        </details>
+        {{ preview_pane('roles') }}
     </div>
     <div class="emoji-picker" id="emoji-picker" role="dialog" aria-label="{{ tr('roles.pick_emoji') }}" hidden>
         <input type="search" class="input" id="ep-search" placeholder="{{ tr('roles.emoji_search') }}" aria-label="{{ tr('roles.emoji_search') }}" data-draft-ignore>
@@ -246,56 +238,70 @@
     {% endcall %}
 </section>
 
-<section class="page" id="pg-moderation" data-slug="moderation" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.moderation') }}" data-draft>
-    {{ page_head(tr('nav.module.moderation'), tr('moderation.intro')) }}
-    <div class="section">
-        <div class="list">
-            {% call row(tr('moderation.log'), tr('moderation.log_hint'), 'mod-log') %}<select class="select" id="mod-log" data-search="{{ tr('moderation.log') }}"><option value="0">{{ tr('common.not_set') }}</option></select>{% endcall %}
+<section class="page page--editor" id="pg-moderation" data-slug="moderation" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.moderation') }}" data-draft>
+    <div class="editor">
+        <div class="editor-form">
+            {{ page_head(tr('nav.module.moderation'), tr('moderation.intro')) }}
+            <div class="section">
+                <div class="list">
+                    {% call row(tr('moderation.log'), tr('moderation.log_hint'), 'mod-log') %}<select class="select" id="mod-log" data-search="{{ tr('moderation.log') }}"><option value="0">{{ tr('common.not_set') }}</option></select>{% endcall %}
+                </div>
+            </div>
+            <div class="section">
+                <h3 class="section-title">{{ tr('moderation.thresholds') }}</h3>
+                <p class="section-hint">{{ tr('moderation.zero_off') }}</p>
+                <div class="list">
+                    {% call row(tr('moderation.mute_at'), None, 'mod-mt') %}{{ num('mod-mt', tr('moderation.warnings'), 0, 50, 3) }}{% endcall %}
+                    {% call row(tr('moderation.mute_for'), None, None, block=True) %}
+                    <div class="duration-field"><div class="seg" data-duration data-for="mod-md" role="group" aria-label="{{ tr('moderation.mute_for') }}"></div><input type="number" id="mod-md" min="60" max="86400" value="600" hidden></div>
+                    {% endcall %}
+                    {% call row(tr('moderation.kick_at'), None, 'mod-kt') %}{{ num('mod-kt', tr('moderation.warnings'), 0, 50, 0) }}{% endcall %}
+                    {% call row(tr('moderation.ban_at'), None, 'mod-bt') %}{{ num('mod-bt', tr('moderation.warnings'), 0, 50, 0) }}{% endcall %}
+                </div>
+            </div>
         </div>
-    </div>
-    <div class="section">
-        <h3 class="section-title">{{ tr('moderation.thresholds') }}</h3>
-        <p class="section-hint">{{ tr('moderation.zero_off') }}</p>
-        <div class="list">
-            {% call row(tr('moderation.mute_at'), None, 'mod-mt') %}{{ num('mod-mt', tr('moderation.warnings'), 0, 50, 3) }}{% endcall %}
-            {% call row(tr('moderation.mute_for'), None, None, block=True) %}
-            <div class="duration-field"><div class="seg" data-duration data-for="mod-md" role="group" aria-label="{{ tr('moderation.mute_for') }}"></div><input type="number" id="mod-md" min="60" max="86400" value="600" hidden></div>
-            {% endcall %}
-            {% call row(tr('moderation.kick_at'), None, 'mod-kt') %}{{ num('mod-kt', tr('moderation.warnings'), 0, 50, 0) }}{% endcall %}
-            {% call row(tr('moderation.ban_at'), None, 'mod-bt') %}{{ num('mod-bt', tr('moderation.warnings'), 0, 50, 0) }}{% endcall %}
+        {{ preview_pane('moderation') }}
+        <div class="editor-form">
+            <div class="section">
+                <h3 class="section-title">{{ tr('moderation.recent') }}</h3>
+                <div class="case-list" id="mod-cases"></div>
+            </div>
         </div>
-    </div>
-    <div class="section">
-        <h3 class="section-title">{{ tr('moderation.recent') }}</h3>
-        <div class="case-list" id="mod-cases"></div>
     </div>
 </section>
 
-<section class="page" id="pg-giveaway" data-slug="giveaway" data-group="{{ tr('nav.group.community') }}" data-title="{{ tr('nav.module.giveaway') }}" data-draft data-draft-inline>
-    {{ page_head(tr('nav.module.giveaway'), tr('giveaway.intro')) }}
-    <div class="section">
-        <h3 class="section-title">{{ tr('giveaway.new') }}</h3>
-        <div class="list">
-            {% call row(tr('giveaway.prize'), None, 'gw-prize', block=True) %}<input class="input" id="gw-prize" data-limit maxlength="200" placeholder="{{ tr('giveaway.prize_placeholder') }}">{% endcall %}
-            {% call row(tr('giveaway.winners'), None, 'gw-winners') %}{{ num('gw-winners', tr('giveaway.winners_unit'), 1, 20, 1) }}{% endcall %}
-            {% call row(tr('giveaway.channel'), None, 'gw-ch') %}<select class="select" id="gw-ch" data-search="{{ tr('giveaway.channel') }}"><option value="0">{{ tr('giveaway.pick_channel') }}</option></select>{% endcall %}
-            {% call row(tr('giveaway.role'), tr('giveaway.role_hint'), 'gw-role') %}<select class="select" id="gw-role" data-search="{{ tr('giveaway.role') }}"><option value="0">{{ tr('common.no_limit') }}</option></select>{% endcall %}
-            <div class="row row--block">
-                <div class="row-text"><span class="row-title" id="gw-end-label">{{ tr('giveaway.end') }}</span></div>
-                <div class="seg" role="group" aria-labelledby="gw-end-label">
-                    <button type="button" class="seg-option" data-end-in="1" data-label="{{ tr('giveaway.in_hour') }}" aria-pressed="false">{{ tr('giveaway.in_hour') }}</button>
-                    <button type="button" class="seg-option" data-end-in="24" data-label="{{ tr('giveaway.in_day') }}" aria-pressed="true">{{ tr('giveaway.in_day') }}</button>
-                    <button type="button" class="seg-option" data-end-in="168" data-label="{{ tr('giveaway.in_week') }}" aria-pressed="false">{{ tr('giveaway.in_week') }}</button>
-                    <button type="button" class="seg-option" data-end-in="custom" data-label="{{ tr('duration.custom') }}" aria-pressed="false">{{ tr('duration.custom') }}</button>
+<section class="page page--editor" id="pg-giveaway" data-slug="giveaway" data-group="{{ tr('nav.group.community') }}" data-title="{{ tr('nav.module.giveaway') }}" data-draft data-draft-inline>
+    <div class="editor">
+        <div class="editor-form">
+            {{ page_head(tr('nav.module.giveaway'), tr('giveaway.intro')) }}
+            <div class="section">
+                <h3 class="section-title">{{ tr('giveaway.new') }}</h3>
+                <div class="list">
+                    {% call row(tr('giveaway.prize'), None, 'gw-prize', block=True) %}<input class="input" id="gw-prize" data-limit maxlength="200" placeholder="{{ tr('giveaway.prize_placeholder') }}">{% endcall %}
+                    {% call row(tr('giveaway.winners'), None, 'gw-winners') %}{{ num('gw-winners', tr('giveaway.winners_unit'), 1, 20, 1) }}{% endcall %}
+                    {% call row(tr('giveaway.channel'), None, 'gw-ch') %}<select class="select" id="gw-ch" data-search="{{ tr('giveaway.channel') }}"><option value="0">{{ tr('giveaway.pick_channel') }}</option></select>{% endcall %}
+                    {% call row(tr('giveaway.role'), tr('giveaway.role_hint'), 'gw-role') %}<select class="select" id="gw-role" data-search="{{ tr('giveaway.role') }}"><option value="0">{{ tr('common.no_limit') }}</option></select>{% endcall %}
+                    <div class="row row--block">
+                        <div class="row-text"><span class="row-title" id="gw-end-label">{{ tr('giveaway.end') }}</span></div>
+                        <div class="seg" role="group" aria-labelledby="gw-end-label">
+                            <button type="button" class="seg-option" data-end-in="1" data-label="{{ tr('giveaway.in_hour') }}" aria-pressed="false">{{ tr('giveaway.in_hour') }}</button>
+                            <button type="button" class="seg-option" data-end-in="24" data-label="{{ tr('giveaway.in_day') }}" aria-pressed="true">{{ tr('giveaway.in_day') }}</button>
+                            <button type="button" class="seg-option" data-end-in="168" data-label="{{ tr('giveaway.in_week') }}" aria-pressed="false">{{ tr('giveaway.in_week') }}</button>
+                            <button type="button" class="seg-option" data-end-in="custom" data-label="{{ tr('duration.custom') }}" aria-pressed="false">{{ tr('duration.custom') }}</button>
+                        </div>
+                        <input class="input" type="datetime-local" id="gw-end" aria-labelledby="gw-end-label" hidden>
+                    </div>
                 </div>
-                <input class="input" type="datetime-local" id="gw-end" aria-labelledby="gw-end-label" hidden>
+                <div class="actions"><button type="button" class="btn btn--primary" id="gw-create-btn">{{ tr('giveaway.create') }}</button></div>
             </div>
         </div>
-        <div class="actions"><button type="button" class="btn btn--primary" id="gw-create-btn">{{ tr('giveaway.create') }}</button></div>
-    </div>
-    <div class="section">
-        <h3 class="section-title">{{ tr('giveaway.history') }}</h3>
-        <div class="case-list" id="gw-list"></div>
+        {{ preview_pane('giveaway') }}
+        <div class="editor-form">
+            <div class="section">
+                <h3 class="section-title">{{ tr('giveaway.history') }}</h3>
+                <div class="case-list" id="gw-list"></div>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -375,7 +381,7 @@
 
 {% block scripts %}
 <script>window.GID = "{{ guild.id }}";</script>
-<script src="{{ url_for('static', filename='js/console-core.js') }}?v=20261108c"></script>
+<script src="{{ url_for('static', filename='js/console-core.js') }}?v=20261108d"></script>
 <script src="{{ url_for('static', filename='js/console-controls.js') }}?v=20261108b"></script>
 <script src="{{ url_for('static', filename='js/command-palette.js') }}?v=20261108b"></script>
 <script src="{{ url_for('static', filename='js/modules/overview.js') }}?v=20261108e"></script>
@@ -388,5 +394,8 @@
 <script src="{{ url_for('static', filename='js/modules/leveling.js') }}?v=20261108d"></script>
 <script src="{{ url_for('static', filename='js/modules/utility.js') }}?v=20261108c"></script>
 <script src="{{ url_for('static', filename='js/modules/logs.js') }}?v=20261108b"></script>
-<script src="{{ url_for('static', filename='js/message-preview.js') }}?v=20261108b"></script>
+<script src="{{ url_for('static', filename='js/preview-kit.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/previews/giveaway.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/previews/moderation.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/message-preview.js') }}?v=20261108c"></script>
 {% endblock %}

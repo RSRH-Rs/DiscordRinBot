@@ -1,0 +1,152 @@
+"""控制台右侧的消息预览把机器人的原话抄了一份放在 website/i18n/zh.json 的 preview.bot.* 里。
+
+这里逐条核对那份抄写：每个键都要登记出处（机器人源文件里的字符串字面量），
+两边把占位符抹平后必须一字不差。机器人改了措辞而预览没跟上，或者预览里多写了
+一句机器人不会说的话，这个文件会失败。
+"""
+import json
+import os
+import re
+
+import pytest
+
+from rincore.embeds import COLORS, EVENT_KINDS, LOG_LEVELS, giveaway_running
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+EMBEDS = "rinbot/rincore/embeds.py"
+CASES = "rinbot/rincore/cases.py"
+GIVEAWAY = "rinbot/cogs/giveaway.py"
+MODERATION = "rinbot/cogs/moderation.py"
+ROUTES = "website/routes.py"
+
+# 键（去掉 preview.bot. 前缀）-> [(源文件, 源码里那个字符串字面量引号之间的内容)]
+SOURCES: dict[str, list[tuple[str, str]]] = {
+    "giveaway.title": [(EMBEDS, "抽奖：{prize}")],
+    "giveaway.winners": [(EMBEDS, "中奖人数")],
+    "giveaway.winners_value": [(EMBEDS, "{winners} 人")],
+    "giveaway.ends": [(EMBEDS, "结束时间")],
+    "giveaway.ends_value": [(EMBEDS, "<t:{end_ts}:R>（<t:{end_ts}:f>）")],
+    "giveaway.host": [(EMBEDS, "发起人")],
+    "giveaway.requirement": [(EMBEDS, "参加条件")],
+    "giveaway.requirement_value": [(EMBEDS, "需要 <@&{role_id}>")],
+    "giveaway.footer": [(EMBEDS, "点下方按钮参加")],
+    "giveaway.button": [(GIVEAWAY, "🎉 参加抽奖!"), (ROUTES, "🎉 参加抽奖!")],
+    "moderation.warned": [(MODERATION, r"⚠️ **{member}** 已被警告。(第 {total} 次 | 案件 #{case_id})\n📝 原因: {reason}")],
+    "moderation.auto_mute": [(MODERATION, "🔇 {member.mention} 的警告数已达 {count} 次，已自动禁言 {mute_duration // 60} 分钟。")],
+    "moderation.auto_kick": [(MODERATION, "👢 {member.mention} 的警告数已达 {count} 次，已自动踢出。")],
+    "moderation.auto_ban": [(MODERATION, "🔨 {member.mention} 的警告数已达 {count} 次，已自动封禁。")],
+    "moderation.case_title": [(MODERATION, "案件 #{case['case_no']}：{ACTION_NAMES.get(case['action'], case['action'])}")],
+    "moderation.action_warn": [(CASES, "警告")],
+    "moderation.action_mute": [(CASES, "禁言")],
+    "moderation.action_kick": [(CASES, "踢出")],
+    "moderation.action_ban": [(CASES, "封禁")],
+    "moderation.field_member": [(MODERATION, "成员")],
+    "moderation.field_member_value": [(MODERATION, "<@{case['user_id']}>（{case['user_id']}）")],
+    "moderation.field_moderator": [(MODERATION, "管理员")],
+    "moderation.field_duration": [(MODERATION, "时长")],
+    "moderation.field_duration_value": [(MODERATION, "{mute_duration // 60} 分钟")],
+    "moderation.field_reason": [(MODERATION, "原因")],
+    "moderation.reason_mute": [(MODERATION, "警告数达到阈值自动禁言 ({count}次警告)")],
+    "moderation.reason_kick": [(MODERATION, "警告数达到阈值自动踢出 ({count}次警告)")],
+    "moderation.reason_ban": [(MODERATION, "警告数达到阈值自动封禁 ({count}次警告)")],
+}
+
+
+def _read(relative: str) -> str:
+    with open(os.path.join(ROOT, *relative.split("/")), encoding="utf-8") as f:
+        return f.read()
+
+
+def _flatten(node: dict, prefix: str = "") -> dict:
+    out = {}
+    for key, value in node.items():
+        if isinstance(value, dict):
+            out.update(_flatten(value, f"{prefix}{key}."))
+        else:
+            out[prefix + key] = value
+    return out
+
+
+BOT_STRINGS = _flatten(json.loads(_read("website/i18n/zh.json"))["preview"].get("bot", {}))
+CONTRACT = json.loads(_read("tests/preview_contract.json"))
+
+
+def norm(text: str) -> str:
+    """把两边的占位符抹成 {}：Discord 的时间、提及写法连同里面的变量算一个占位符。"""
+    text = text.replace("\\n", "\n")
+    return re.sub(r"<t:\{[^}]*\}:[A-Za-z]>|<[@#]&?\{[^}]*\}>|\{[^}]*\}", "{}", text)
+
+
+def test_every_bot_string_has_a_source():
+    assert sorted(BOT_STRINGS) == sorted(SOURCES)
+
+
+@pytest.mark.parametrize("key", sorted(SOURCES))
+def test_bot_strings_match_the_source(key):
+    for path, literal in SOURCES[key]:
+        assert f'"{literal}"' in _read(path), f"{path} 里找不到这句原话"
+        assert norm(BOT_STRINGS[key]) == norm(literal)
+
+
+def test_embed_colours_match():
+    css = _read("website/static/css/console.css")
+    shown = dict(re.findall(r"\.preview-embed--([a-z]+)\s*\{\s*border-left-color:\s*(#[0-9A-F]{6})", css))
+    shown["info"] = re.search(r"\n\.preview-embed\s*\{[^}]*border-left:\s*4px solid (#[0-9A-F]{6})", css).group(1)
+    assert shown == {kind: f"#{value:06X}" for kind, value in COLORS.items()}
+
+
+def test_giveaway_embed_shape():
+    strings = {key.split(".", 1)[1]: value for key, value in BOT_STRINGS.items() if key.startswith("giveaway.")}
+    card = giveaway_running("耳机", 2, 1800000000, host_id=11, role_id=22)
+    assert card["color"] == COLORS["info"]
+    assert card["title"] == strings["title"].format(prize="耳机")
+    assert [f["name"] for f in card["fields"]] == [strings[k] for k in ("winners", "ends", "host", "requirement")]
+    assert all(f["inline"] for f in card["fields"])
+    assert card["fields"][0]["value"] == strings["winners_value"].format(n=2)
+    assert card["footer"]["text"] == strings["footer"]
+    assert "description" not in card
+    plain = giveaway_running("耳机", 2, 1800000000)
+    assert [f["name"] for f in plain["fields"]] == [strings["winners"], strings["ends"]]
+
+
+@pytest.mark.parametrize("key", sorted(CONTRACT["kinds"]))
+def test_event_kinds(key):
+    expected = CONTRACT["kinds"][key]
+    if key.startswith("botlog."):
+        assert LOG_LEVELS[key.split(".")[1]][0] == expected
+    else:
+        assert EVENT_KINDS[CONTRACT["events"][key]] == expected
+
+
+def _outcome(count: int, mute: int, kick: int, ban: int):
+    """和 Moderation._check_warn_thresholds 同样的先后：封禁、踢出、禁言，命中第一个就停。"""
+    if ban > 0 and count >= ban:
+        return "ban"
+    if kick > 0 and count >= kick:
+        return "kick"
+    if mute > 0 and count >= mute and count % mute == 0:
+        return "mute"
+    return None
+
+
+@pytest.mark.parametrize("case", CONTRACT["warn_cases"], ids=lambda c: f"{c['mute']}/{c['kick']}/{c['ban']}@{c['n']}")
+def test_warn_cases_follow_the_bot(case):
+    assert _outcome(case["n"], case["mute"], case["kick"], case["ban"]) == case["expect"]
+
+
+def test_threshold_order_in_source():
+    """上面那份参照实现抄的是这个函数的判断顺序；顺序或条件一变，这里先失败。"""
+    source = _read(MODERATION)
+    body = source[source.index("async def _check_warn_thresholds"):]
+    body = body[: body.index("\n    @", 10)]
+    checks = [
+        "if ban_threshold > 0 and count >= ban_threshold:",
+        "if kick_threshold > 0 and count >= kick_threshold:",
+        "mute_threshold > 0",
+        "and count >= mute_threshold",
+        "and count % mute_threshold == 0",
+    ]
+    positions = [body.index(check) for check in checks]
+    assert positions == sorted(positions)
+    assert body.count("return f\"") == 3

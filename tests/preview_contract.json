@@ -1,0 +1,39 @@
+{
+  "_comment": "Shared by tests/test_preview_contract.py (checks the bot) and website/tests/preview_pages.test.cjs (checks the console previews).",
+  "warn_cases": [
+    {"mute": 3, "kick": 0, "ban": 0, "n": 1, "expect": null},
+    {"mute": 3, "kick": 0, "ban": 0, "n": 3, "expect": "mute"},
+    {"mute": 3, "kick": 0, "ban": 0, "n": 4, "expect": null},
+    {"mute": 3, "kick": 0, "ban": 0, "n": 6, "expect": "mute"},
+    {"mute": 3, "kick": 5, "ban": 0, "n": 3, "expect": "mute"},
+    {"mute": 3, "kick": 5, "ban": 0, "n": 5, "expect": "kick"},
+    {"mute": 3, "kick": 5, "ban": 0, "n": 6, "expect": "kick"},
+    {"mute": 3, "kick": 5, "ban": 7, "n": 3, "expect": "mute"},
+    {"mute": 3, "kick": 5, "ban": 7, "n": 5, "expect": "kick"},
+    {"mute": 3, "kick": 5, "ban": 7, "n": 7, "expect": "ban"},
+    {"mute": 3, "kick": 5, "ban": 7, "n": 9, "expect": "ban"},
+    {"mute": 3, "kick": 3, "ban": 0, "n": 3, "expect": "kick"},
+    {"mute": 3, "kick": 3, "ban": 0, "n": 6, "expect": "kick"},
+    {"mute": 3, "kick": 2, "ban": 0, "n": 2, "expect": "kick"},
+    {"mute": 3, "kick": 2, "ban": 0, "n": 3, "expect": "kick"},
+    {"mute": 0, "kick": 0, "ban": 0, "n": 1, "expect": null},
+    {"mute": 0, "kick": 0, "ban": 0, "n": 10, "expect": null},
+    {"mute": 2, "kick": 0, "ban": 3, "n": 2, "expect": "mute"},
+    {"mute": 2, "kick": 0, "ban": 3, "n": 3, "expect": "ban"},
+    {"mute": 2, "kick": 0, "ban": 3, "n": 4, "expect": "ban"},
+    {"mute": 0, "kick": 4, "ban": 0, "n": 3, "expect": null},
+    {"mute": 0, "kick": 4, "ban": 0, "n": 4, "expect": "kick"}
+  ],
+  "kinds": {
+    "moderation.warn": "warning",
+    "moderation.mute": "warning",
+    "moderation.kick": "error",
+    "moderation.ban": "error"
+  },
+  "events": {
+    "moderation.warn": "warn",
+    "moderation.mute": "mute",
+    "moderation.kick": "kick",
+    "moderation.ban": "ban"
+  }
+}

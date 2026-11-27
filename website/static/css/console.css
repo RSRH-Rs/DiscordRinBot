@@ -651,6 +651,32 @@ a.server-row:hover .server-name { color: var(--accent-text); }
 .preview-notice { margin: 8px 0; font-size: 12.5px; }
 .preview-role-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .preview-role-button { padding: 6px 10px; border-radius: 5px; background: #4E5058; color: #FFFFFF; font-size: 12.5px; }
+/* Notes sit outside the Discord block: the block holds only what Rin and members really send. */
+.preview-note { margin: 8px 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.preview-note--warn { color: var(--warn); }
+.preview-channel { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.preview-content > :first-child { margin-top: 0; }
+.preview-msg + .preview-msg { margin-top: 12px; }
+.preview-msg .preview-author { margin-bottom: 4px; }
+.preview-msg-text { white-space: pre-wrap; line-height: 1.6; }
+.preview-msg-text + .preview-embed { margin-top: 8px; }
+.preview-msg--deleted .preview-msg-text { text-decoration: line-through; opacity: 0.6; }
+.preview-mention { padding: 0 2px; border-radius: 3px; background: #3C4270; color: #C9CDFB; font-weight: 500; }
+.preview-code { padding: 0 4px; border-radius: 3px; background: #1E1F22; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.preview-spoiler { padding: 0 4px; border-radius: 3px; background: #1E1F22; color: #1E1F22; }
+.preview-muted { opacity: 0.6; }
+.preview-embed--success { border-left-color: #3BA55D; }
+.preview-embed--warning { border-left-color: #F0B232; }
+.preview-embed--error { border-left-color: #ED4245; }
+.preview-embed--log { border-left-color: #80848E; }
+.preview-embed + .preview-embed { margin-top: 8px; }
+.preview-embed-author { margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #F3F3F5; }
+.preview-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; margin-top: 8px; }
+.preview-field { min-width: 0; }
+.preview-field--wide { grid-column: 1 / -1; }
+.preview-field-name { font-size: 12px; font-weight: 600; color: #F3F3F5; }
+.preview-footer { margin-top: 8px; font-size: 11px; color: #B5BAC1; }
+.preview-button { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 4px; background: #5865F2; color: #FFFFFF; font-size: 13px; font-weight: 500; }
 
 .rr-list { display: flex; flex-direction: column; gap: 8px; }
 .rr-list:empty { display: none; }
@@ -772,6 +798,11 @@ a.server-row:hover .server-name { color: var(--accent-text); }
 .gate-error { margin: 16px 0 0; padding: 12px 12px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); font: 13px/1.6 ui-monospace, monospace; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── Responsive ─────────────────────────────────────── */
+/* A records list under the settings stays in the form column; the preview keeps both rows so it can stay in view. */
+@media (min-width: 1200px) {
+    .editor:has(> .message-preview + .editor-form) > .message-preview { grid-column: 2; grid-row: 1 / span 2; }
+    .editor > .message-preview + .editor-form { grid-column: 1; grid-row: 2; }
+}
 @media (max-width: 1199px) {
     .editor { grid-template-columns: minmax(0, 1fr); }
     .message-preview { position: static; max-height: none; }

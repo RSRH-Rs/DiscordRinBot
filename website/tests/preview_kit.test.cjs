@@ -1,0 +1,163 @@
+// Shared preview parts: rich-text segments, painting with textContent, and per-page refresh.
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const source = fs.readFileSync(path.join(__dirname, '../static/js/preview-kit.js'), 'utf8');
+const plainObject = value => JSON.parse(JSON.stringify(value));
+
+// A recording element: enough DOM for the kit, and it throws if anything writes innerHTML.
+function fakeNode(tag = 'div') {
+    return {
+        tag, className: '', textContent: '', hidden: false, children: [], attrs: {}, listeners: {},
+        append(...nodes) { this.children.push(...nodes); },
+        replaceChildren(...nodes) { this.children = nodes; },
+        setAttribute(name, value) { this.attrs[name] = value; },
+        addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
+        set innerHTML(_value) { throw new Error('innerHTML is not allowed in previews'); },
+    };
+}
+const flat = node => [node, ...(node.children || []).flatMap(flat)];
+const texts = node => flat(node).map(n => n.textContent).filter(Boolean);
+
+function load(nodes = {}) {
+    const handlers = {};
+    const document = {
+        addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); },
+        getElementById: id => nodes[id] || null,
+        createElement: fakeNode,
+    };
+    const ctx = vm.createContext({document, console: {error() {}}, MutationObserver: class { observe() {} }});
+    ctx.window = ctx;
+    vm.runInContext(source, ctx);
+    return {kit: ctx.PreviewKit, handlers, nodes};
+}
+
+test('segments split bold, code, spoiler and placeholders', () => {
+    const {kit} = load();
+    const parts = plainObject(kit.segments('🎉 恭喜 **{member}**！`{a}` ||{w}||', {member: kit.mention('@sk8_kitty'), a: 'x', w: 'y'}));
+    assert.deepEqual(parts.filter(p => p.mention), [{text: '@sk8_kitty', bold: true, mention: true}]);
+    assert.deepEqual(parts.find(p => p.code), {text: 'x', code: true});
+    assert.deepEqual(parts.find(p => p.spoiler), {text: 'y', spoiler: true});
+    assert.equal(kit.plain(parts), '🎉 恭喜 @sk8_kitty！x y');
+});
+
+test('values are never parsed as markup', () => {
+    const {kit} = load();
+    for (const raw of ['**粗**', '`码`', '{member}', '<img src=x>', '||藏||'])
+        assert.deepEqual(plainObject(kit.segments('抽奖：{prize}', {prize: raw, member: 'nope'})), [{text: '抽奖：'}, {text: raw}]);
+});
+
+test('a missing value leaves the placeholder visible', () => {
+    const {kit} = load();
+    assert.equal(kit.plain(kit.segments('{a}{b}', {a: '1'})), '1{b}');
+});
+
+test('picked ignores the placeholder option', () => {
+    const select = (value, text) => ({value, selectedOptions: [{textContent: text}]});
+    const {kit} = load({none: select('0', '未设置'), channel: select('42', '# 公告'), role: select('7', '@ 管理'), blank: select('', '请选择频道')});
+    assert.equal(kit.picked('none'), null);
+    assert.equal(kit.picked('blank'), null);
+    assert.equal(kit.picked('channel'), '公告');
+    assert.equal(kit.picked('role'), '管理');
+    assert.equal(kit.picked('gone'), null);
+});
+
+test('number treats empty and junk as zero', () => {
+    const {kit} = load({empty: {value: ''}, junk: {value: 'abc'}, seven: {value: '7'}});
+    assert.equal(kit.number('empty'), 0);
+    assert.equal(kit.number('junk'), 0);
+    assert.equal(kit.number('seven'), 7);
+    assert.equal(kit.number('gone'), 0);
+});
+
+test('a failing page does not stop the others', () => {
+    const nodes = {'a-preview': fakeNode(), 'a-preview-content': fakeNode(), 'b-preview': fakeNode(), 'b-preview-content': fakeNode()};
+    const {kit} = load(nodes);
+    kit.register('a', {read: () => ({}), model: () => { throw new Error('boom'); }});
+    kit.register('b', {read: () => ({}), model: () => [{type: 'note', text: '好'}]});
+    kit.register('c', {read: () => ({}), model: () => [{type: 'note', text: '没有容器'}]});
+    assert.doesNotThrow(() => kit.refreshAll());
+    assert.deepEqual(texts(nodes['b-preview-content']), ['好']);
+    assert.deepEqual(nodes['a-preview-content'].children, []);
+});
+
+test('a null model hides the pane and a later model shows it again', () => {
+    const nodes = {'a-preview': fakeNode(), 'a-preview-content': fakeNode()};
+    const {kit} = load(nodes);
+    let blocks = null;
+    kit.register('a', {read: () => ({}), model: () => blocks});
+    kit.refresh('a');
+    assert.equal(nodes['a-preview'].hidden, true);
+    blocks = [{type: 'channel', name: '公告'}];
+    kit.refresh('a');
+    assert.equal(nodes['a-preview'].hidden, false);
+    assert.deepEqual(texts(nodes['a-preview-content']), ['# 公告']);
+});
+
+test('the model receives what read returned', () => {
+    const nodes = {'a-preview': fakeNode(), 'a-preview-content': fakeNode()};
+    const {kit} = load(nodes);
+    kit.register('a', {read: () => ({word: '茶'}), model: state => [{type: 'note', text: state.word}]});
+    kit.refresh('a');
+    assert.deepEqual(texts(nodes['a-preview-content']), ['茶']);
+    assert.equal(typeof kit.models.a, 'function');
+});
+
+test('paint draws messages, embeds and notes with textContent only', () => {
+    const {kit} = load();
+    const target = fakeNode();
+    kit.paint(target, [
+        {type: 'note', text: '说明', tone: 'warn'},
+        {type: 'channel', name: '成员发言的频道', generic: true},
+        {type: 'chat', messages: [
+            {from: 'member', who: 'reaper', text: '<img src=x onerror=alert(1)>', deleted: true},
+            {from: 'bot', text: kit.segments('**{m}** 好', {m: kit.mention('@a')}), button: '🎉 参加抽奖!', embeds: [
+                {kind: 'warning', author: '系统日志', title: '标题', description: kit.segments('正文'), footer: '页脚',
+                    fields: [{name: '成员', value: kit.segments('{m}', {m: kit.mention('@b')}), inline: true}, {name: '原因', value: kit.segments('刷屏'), inline: false}]},
+                {kind: 'info', title: '占位', titleMuted: true},
+            ]},
+        ]},
+    ]);
+    const all = flat(target), classes = all.map(n => n.className).join(' | ');
+    assert.ok(texts(target).includes('<img src=x onerror=alert(1)>'));
+    assert.ok(texts(target).includes('tiny_reaper'));
+    assert.ok(texts(target).includes('成员发言的频道'));
+    for (const cls of ['preview-note preview-note--warn', 'preview-channel', 'discord-preview', 'preview-msg preview-msg--deleted', 'preview-embed preview-embed--warning',
+        'preview-embed-author', 'preview-field preview-field--wide', 'preview-footer', 'preview-button', 'preview-title preview-muted'])
+        assert.ok(classes.includes(cls), cls);
+    assert.equal(all.some(n => n.className === 'preview-embed preview-embed--info'), false);
+    const mention = all.find(n => n.className === 'preview-mention' && n.textContent === '@a');
+    assert.equal(mention.tag, 'strong');
+    assert.ok(all.some(n => n.className === 'sr-only'));
+    assert.equal(all.filter(n => n.tag === 'img').every(n => n.alt === ''), true);
+});
+
+test('typing, tag changes, tab switches and page shows refresh that page only', () => {
+    const root = fakeNode(), tags = fakeNode(), observed = [];
+    const nodes = {'pg-a': root, 'a-tags': tags, 'a-preview': fakeNode(), 'a-preview-content': fakeNode()};
+    const handlers = {};
+    const document = {addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); }, getElementById: id => nodes[id] || null, createElement: fakeNode};
+    const ctx = vm.createContext({document, console: {error() {}}, MutationObserver: class { constructor(fn) { this.fn = fn; } observe(node) { observed.push([node, this.fn]); } }});
+    ctx.window = ctx;
+    vm.runInContext(source, ctx);
+    let runs = 0;
+    ctx.PreviewKit.register('a', {read: () => ({}), model: () => { runs++; return []; }, watch: ['a-tags', 'missing']});
+    handlers.DOMContentLoaded.forEach(fn => fn());
+    assert.equal(runs, 1);
+    runs = 0;
+    root.listeners.input[0](); root.listeners.change[0]();
+    assert.equal(runs, 2);
+    assert.equal(observed.length, 1); observed[0][1]();
+    assert.equal(runs, 3);
+    handlers['console:tab'][0]({detail: {slug: 'a', tab: 'x'}});
+    handlers['console:page'][0]({detail: {slug: 'a'}});
+    handlers['console:tab'][0]({detail: {slug: 'other', tab: 'x'}});
+    assert.equal(runs, 5);
+});
+
+test('kit source has no innerHTML and no fetch', () => {
+    assert.equal(source.includes('innerHTML'), false);
+    assert.equal(source.includes('fetch('), false);
+});

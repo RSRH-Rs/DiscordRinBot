@@ -233,6 +233,7 @@ window.Console = (() => {
             t.tabIndex = on ? 0 : -1;
         });
         syncTabInk(page.querySelector('.tabs'));
+        document.dispatchEvent(new CustomEvent('console:tab', {detail: {slug, tab: active.dataset.panel}}));
         return active.dataset.panel;
     }
     // A dot on every tab whose panel holds unsaved changes.

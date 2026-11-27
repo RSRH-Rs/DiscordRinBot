@@ -57,6 +57,15 @@
 <div class="tab-panel" role="tabpanel" id="panel-{{ slug }}-{{ id }}" data-panel="{{ id }}" aria-labelledby="tab-{{ slug }}-{{ id }}">{{ caller() }}</div>
 {%- endmacro -%}
 
+{#- The Discord preview column of an editor page; preview-kit.js and message-preview.js fill #<slug>-preview-content. -#}
+{%- macro preview_pane(slug) -%}
+<details class="message-preview" id="{{ slug }}-preview" open>
+            <summary>{{ tr('preview.title') }}</summary>
+            <div class="preview-content" id="{{ slug }}-preview-content"></div>
+            <p class="preview-disclaimer">{{ tr('preview.disclaimer') }}</p>
+        </details>
+{%- endmacro -%}
+
 {#- Page title and intro; a master switch sits on the right and a hint shows below while it is off. -#}
 {%- macro page_head(title, intro, master=None, master_label=None) -%}
 <div class="page-head">

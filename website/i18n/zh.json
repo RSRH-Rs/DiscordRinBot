@@ -267,7 +267,66 @@
   },
   "preview": {
     "title": "看看消息预览",
-    "disclaimer": "本地示意，不会发送。图片和 Markdown 以 Discord 实际显示为准。"
+    "disclaimer": "本地示意，不会发送。图片和 Markdown 以 Discord 实际显示为准。",
+    "bot": {
+      "giveaway": {
+        "title": "抽奖：{prize}",
+        "winners": "中奖人数",
+        "winners_value": "{n} 人",
+        "ends": "结束时间",
+        "ends_value": "{relative}（{full}）",
+        "host": "发起人",
+        "requirement": "参加条件",
+        "requirement_value": "需要 {role}",
+        "footer": "点下方按钮参加",
+        "button": "🎉 参加抽奖!"
+      },
+      "moderation": {
+        "warned": "⚠️ **{member}** 已被警告。(第 {n} 次 | 案件 #{case})\n📝 原因: {reason}",
+        "auto_mute": "🔇 {member} 的警告数已达 {n} 次，已自动禁言 {minutes} 分钟。",
+        "auto_kick": "👢 {member} 的警告数已达 {n} 次，已自动踢出。",
+        "auto_ban": "🔨 {member} 的警告数已达 {n} 次，已自动封禁。",
+        "case_title": "案件 #{case}：{action}",
+        "action_warn": "警告",
+        "action_mute": "禁言",
+        "action_kick": "踢出",
+        "action_ban": "封禁",
+        "field_member": "成员",
+        "field_member_value": "{member}（{id}）",
+        "field_moderator": "管理员",
+        "field_duration": "时长",
+        "field_duration_value": "{minutes} 分钟",
+        "field_reason": "原因",
+        "reason_mute": "警告数达到阈值自动禁言 ({n}次警告)",
+        "reason_kick": "警告数达到阈值自动踢出 ({n}次警告)",
+        "reason_ban": "警告数达到阈值自动封禁 ({n}次警告)"
+      }
+    },
+    "note": {
+      "deleted": "（这条消息已被删除）",
+      "no_channel": "还没选频道。",
+      "giveaway": {
+        "no_end": "结束时间还没填，或者已经过了。"
+      },
+      "moderation": {
+        "at": "第 {n} 次警告",
+        "repeat": "之后每满 {n} 次再禁言一次。",
+        "unreachable_mute": "按现在的次数，自动禁言不会发生：踢出或封禁会先轮到。",
+        "unreachable_kick": "按现在的次数，自动踢出不会发生：封禁会先轮到。",
+        "no_auto": "没有设置自动处理，只记录警告。",
+        "no_log": "没有设置日志频道，处罚不会发到频道里。"
+      }
+    },
+    "sample": {
+      "bot": "小凛 Rin",
+      "id": "123456789012345678",
+      "giveaway": {
+        "prize": "奖品名称"
+      },
+      "moderation": {
+        "reason": "刷屏"
+      }
+    }
   },
   "music": {
     "intro": "队列、循环、音量、洗牌和投票跳过都能直接用。",

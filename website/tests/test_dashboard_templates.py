@@ -25,6 +25,13 @@ class Parser(HTMLParser):
     def handle_endtag(self, tag):
         if tag=='section':self.current=None
 
+# Pages with a Discord preview beside the form, the scripts that draw them, and the pages whose
+# records list follows the preview: (slug, last setting id, records list id).
+EDITOR_PAGES=['welcome','roles','giveaway','moderation']
+PREVIEW_SCRIPTS=['giveaway','moderation']
+RECORD_PAGES=[('giveaway','gw-create-btn','gw-list'),('moderation','mod-bt','mod-cases')]
+
+
 class DashboardTemplateTests(unittest.TestCase):
     def render(self, name):
         env=Environment(loader=FileSystemLoader(ROOT/'templates'),autoescape=True)
@@ -239,7 +246,7 @@ class DashboardTemplateTests(unittest.TestCase):
     def test_module_scripts_find_every_id_they_read(self):
         _,p=self.render('server.html')
         used=set()
-        for path in list((ROOT/'static/js/modules').glob('*.js'))+[ROOT/'static/js/message-preview.js']:
+        for path in list((ROOT/'static/js/modules').glob('*.js'))+list((ROOT/'static/js/previews').glob('*.js'))+[ROOT/'static/js/message-preview.js',ROOT/'static/js/preview-kit.js']:
             used|=set(re.findall(r"(?:el|getElementById)\('([a-z][a-z0-9-]*)'\)",path.read_text(encoding='utf-8')))
         self.assertEqual(sorted(used-set(p.ids)),[])
 
@@ -398,11 +405,47 @@ class DashboardTemplateTests(unittest.TestCase):
 
     def test_editor_pages(self):
         html,_=self.render('server.html')
-        self.assertEqual(sorted(re.findall(r'<section class="page page--editor" id="pg-([a-z]+)"',html)),['roles','welcome'])
+        self.assertEqual(sorted(re.findall(r'<section class="page page--editor" id="pg-([a-z]+)"',html)),sorted(EDITOR_PAGES))
         self.assertEqual(len(re.findall(r'<section class="page[" ]',html)),11)
         css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
         self.assertIn('minmax(0, 680px) 320px',re.search(r'\n\.editor\s*\{([^}]*)\}',css).group(1))
         self.assertRegex(css[css.index('@media (max-width: 1199px)'):],r'\.editor\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)')
+
+    def test_preview_parts_are_named_preview(self):
+        css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
+        kinds=dict(re.findall(r'\.preview-embed--([a-z]+)\s*\{\s*border-left-color:\s*(#[0-9A-F]{6});?\s*\}',css))
+        self.assertEqual(kinds,{'success':'#3BA55D','warning':'#F0B232','error':'#ED4245','log':'#80848E'})
+        self.assertIn('border-left: 4px solid #EB8BAC',re.search(r'\n\.preview-embed\s*\{([^}]*)\}',css).group(1))
+        self.assertIn('min-width: 0',re.search(r'\n\.preview-field\s*\{([^}]*)\}',css).group(1))
+        for name in ['note','channel','msg','mention','code','spoiler','muted','embed-author','fields','field-name','footer','button']:
+            self.assertRegex(css,r'\n\.preview-'+name+r'[ ,{:.]',name)
+        wide=css[css.index('@media (min-width: 1200px)'):]
+        wide=wide[:wide.index('\n}')]
+        self.assertIn('.editor:has(> .message-preview + .editor-form) > .message-preview { grid-column: 2; grid-row: 1 / span 2; }',wide)
+        self.assertIn('.editor > .message-preview + .editor-form { grid-column: 1; grid-row: 2; }',wide)
+
+    def test_preview_pane_macro_keeps_the_old_markup(self):
+        html,_=self.render('server.html')
+        for slug in ['welcome','roles']:
+            self.assertRegex(html,r'<details class="message-preview" id="'+slug+r'-preview" open>\s*<summary>看看消息预览</summary>\s*<div class="preview-content" id="'+slug+r'-preview-content"></div>\s*<p class="preview-disclaimer">')
+        self.assertLess(html.index('js/preview-kit.js'),html.index('js/message-preview.js'))
+        self.assertIn('preview-kit.js?v=20261108',html)
+
+    def test_every_editor_page_has_its_preview_pane(self):
+        html,p=self.render('server.html')
+        for slug in EDITOR_PAGES:
+            self.assertIn(f'{slug}-preview',p.ids,slug); self.assertIn(f'{slug}-preview-content',p.ids,slug)
+            start=html.index(f'id="pg-{slug}"');page=html[start:html.index('</section>',start)]
+            self.assertIn(f'id="{slug}-preview"',page,slug)
+        for name in PREVIEW_SCRIPTS:self.assertIn(f'js/previews/{name}.js?v=20261108',html)
+
+    def test_preview_sits_before_the_records(self):
+        html,_=self.render('server.html')
+        for slug,last_setting,records in RECORD_PAGES:
+            start=html.index(f'id="pg-{slug}"');page=html[start:html.index('</section>',start)]
+            self.assertLess(page.index(f'id="{last_setting}"'),page.index(f'id="{slug}-preview"'),slug)
+            self.assertLess(page.index(f'id="{slug}-preview"'),page.index(f'id="{records}"'),slug)
+            self.assertRegex(page,r'</details>\s*<div class="editor-form">',slug)
 
     def test_sticky_preview_scrolls_inside_itself(self):
         css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
@@ -528,7 +571,7 @@ class DashboardTemplateTests(unittest.TestCase):
 
     def test_editor_head_sits_in_the_form_column(self):
         html,_=self.render('server.html')
-        for slug in ['welcome','roles']:
+        for slug in EDITOR_PAGES:
             start=html.index(f'id="pg-{slug}"');page=html[start:html.index('</section>',start)]
             self.assertRegex(page,r'^[^>]*>\s*<div class="editor">\s*<div class="editor-form">\s*<div class="page-head">',slug)
             if slug=='welcome':self.assertLess(page.index('class="page-head"'),page.index('class="tabs"'))

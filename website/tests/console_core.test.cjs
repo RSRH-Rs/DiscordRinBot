@@ -9,7 +9,8 @@ const source = fs.readFileSync(path.join(__dirname, '../static/js/console-core.j
 function core({dirty = false, fetchImpl, nodes = {}, extra = {}} = {}) {
     const calls = {shake: 0, fetch: []};
     const ctx = vm.createContext({
-        document: {addEventListener() {}, querySelectorAll: () => [{id: 'pg-welcome'}], getElementById: id => nodes[id] || null},
+        document: {addEventListener() {}, dispatchEvent() {}, querySelectorAll: () => [{id: 'pg-welcome'}], getElementById: id => nodes[id] || null},
+        CustomEvent: class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } },
         DashboardUI: {
             tr: (key, vars = {}) => key === 'common.request_failed' ? `请求失败 (${vars.status})` : key,
             dirty: () => dirty, shake: () => { calls.shake++; }, freshen: node => { node.freshened = true; },
@@ -313,7 +314,7 @@ function tabbed({width = 64, hidden = false} = {}) {
     const tabs = {style: {setProperty(k, v) { this[k] = v; }}, classList: {add: c => classes.add(c)}, querySelector: () => tab};
     const panel = {dataset: {panel: 'a'}, hidden};
     const page = {querySelectorAll: sel => sel === '[data-panel]' ? [panel] : [tab], querySelector: () => tabs};
-    const document = {addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); }, querySelectorAll: () => [], getElementById: id => id === 'pg-x' ? page : null};
+    const document = {addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); }, dispatchEvent() {}, querySelectorAll: () => [], getElementById: id => id === 'pg-x' ? page : null};
     const {Console} = core({extra: {document}});
     return {Console, tab, tabs, panel, classes, fire: event => handlers['console:page'].forEach(fn => fn(event))};
 }
@@ -351,4 +352,17 @@ test('tab ink is measured again when a draft dot changes a tab', () => {
     r.page('a').querySelector = sel => sel === '.tabs' ? tabs : null;
     r.handlers['dashboard:drafts-changed'].forEach(fn => fn());
     assert.equal(tabs.style['--ink-w'], '46');
+});
+
+// Previews redraw for the tab on screen, so a tab switch has to be announced.
+test('selectTab announces the tab it settled on', () => {
+    const sent = [];
+    const panels = ['rules', 'words'].map(id => ({dataset: {panel: id}, hidden: false}));
+    const page = {querySelector: () => null, querySelectorAll: sel => sel === '[data-panel]' ? panels : []};
+    const document = {addEventListener() {}, dispatchEvent: event => sent.push(event), querySelectorAll: () => [], getElementById: id => id === 'pg-automod' ? page : null};
+    const {Console} = core({extra: {document}});
+    Console.selectTab('automod', 'words');
+    Console.selectTab('automod', 'nope');
+    Console.selectTab('music', null);
+    assert.deepEqual(sent.map(e => [e.type, e.detail.slug, e.detail.tab]), [['console:tab', 'automod', 'words'], ['console:tab', 'automod', 'rules']]);
 });

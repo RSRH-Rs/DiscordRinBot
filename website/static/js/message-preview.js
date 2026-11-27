@@ -95,7 +95,7 @@ window.DashboardPreview = (() => {
         DashboardUI.changed('pg-'+kind);refresh();
     }
     function refresh(){
-        refreshWelcome();refreshRoles();
+        refreshWelcome();refreshRoles();window.PreviewKit?.refreshAll();
     }
     document.addEventListener('DOMContentLoaded',()=>{
         for(const kind of ['welcome','roles']){
