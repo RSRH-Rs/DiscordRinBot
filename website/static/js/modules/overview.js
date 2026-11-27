@@ -51,10 +51,15 @@ window.Overview = (() => {
         return {text: parts.join(' · '), warn: false};
     }
 
-    // Modules whose saved config needs the owner's attention (no channel, deleted channel...), in page order, at most three.
+    // Modules whose saved config needs the owner's attention (no channel, deleted channel...), in page order.
     function attention(modules, channels) {
         return modules.map(m => ({slug: m.slug, summary: summaryText(m.slug, m.summary, channels)}))
-            .filter(a => a.summary?.warn).slice(0, 3).map(a => ({slug: a.slug, text: a.summary.text}));
+            .filter(a => a.summary?.warn).map(a => ({slug: a.slug, text: a.summary.text}));
+    }
+
+    // Each module row already says what it is missing, so two or more of them share a single notice.
+    function group(notices) {
+        return notices.length < 2 ? notices : [{slugs: notices.map(n => n.slug)}];
     }
 
     // Permission problems from the checkup come first; the list stays capped at three.
@@ -65,15 +70,31 @@ window.Overview = (() => {
         return [...found, ...notices].slice(0, 3);
     }
 
-    // {slug, text} links to a module page; {href, text} is a checkup problem linking to the permissions page.
-    function notice({slug, href, text}) {
+    function moduleLink(slug) {
+        const link = document.createElement('a');
+        link.href = '#' + slug; link.dataset.mod = slug;
+        return link;
+    }
+
+    // {slug, text} links to a module page; {slugs} names several modules, each one a link;
+    // {href, text} is a checkup problem linking to the permissions page.
+    function notice({slug, slugs, href, text}) {
         const line = document.createElement('p');
         line.className = 'notice notice--warn';
         const label = document.createElement('span');
+        if (slugs) {
+            label.append(tr('overview.attention_many', {n: slugs.length}));
+            slugs.forEach((s, i) => {
+                const link = moduleLink(s);
+                link.textContent = tr('nav.module.' + s);
+                if (i) label.append(tr('overview.attention_sep'));
+                label.append(link);
+            });
+            line.append(label);
+            return line;
+        }
         label.textContent = href ? text : tr('overview.attention_item', {module: tr('nav.module.' + slug), text});
-        const link = document.createElement('a');
-        if (href) link.href = href;
-        else { link.href = '#' + slug; link.dataset.mod = slug; }
+        const link = href ? Object.assign(document.createElement('a'), {href}) : moduleLink(slug);
         link.textContent = tr('overview.attention_go');
         line.append(label, link);
         return line;
@@ -133,7 +154,7 @@ window.Overview = (() => {
 
     let rendered = false, checkupRequest = null, checkupData = null, moduleNotices = [];
     function showNotices() {
-        const box = el('ov-attention'), notices = mergeChecks(checkupData, moduleNotices);
+        const box = el('ov-attention'), notices = mergeChecks(checkupData, group(moduleNotices));
         if (box) { box.replaceChildren(...notices.map(notice)); box.hidden = !notices.length; }
     }
     async function render(data) {
@@ -191,5 +212,5 @@ window.Overview = (() => {
         loadInfo();
     });
 
-    return {TOGGLE_SLUGS, summaryText, attention, mergeChecks, toggle, joinDuration, render};
+    return {TOGGLE_SLUGS, summaryText, attention, group, mergeChecks, toggle, joinDuration, render};
 })();

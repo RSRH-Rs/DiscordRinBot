@@ -44,3 +44,9 @@ test('cleared warnings keep their own label', async () => {
     const html = await render([{case_no: 3, action: 'clearwarns', user_name: 'A', mod_name: 'B', reason: 'x', created_at: 1793750000}]);
     assert.match(html, /class="chip chip--static chip--clearwarns">#3 清除警告</);
 });
+
+// 空列表和抽奖、排行榜用同一种空状态：小凛加一句话
+test('no cases shows Rin beside the empty line', async () => {
+    const html = await render([]);
+    assert.match(html, /^<div class="empty"><img src="\/static\/images\/rin\/confused-480\.webp" alt="" width="96" height="96" loading="lazy"><p>还没有管理记录。<\/p><\/div>$/);
+});

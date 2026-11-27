@@ -118,11 +118,11 @@ test('join duration reads naturally', () => {
     assert.equal(Overview.joinDuration(ago(400)), 'overview.duration.years_months{"y":1,"m":1}');
 });
 
-test('attention lists warned modules in order, at most three', () => {
+test('attention lists every warned module in page order', () => {
     const {Overview} = overview();
     const modules = [{slug: 'roles', summary: {panels: 2}}, {slug: 'welcome', summary: {welcome_channel: 0, farewell_channel: 0, auto_roles_count: 0}},
         {slug: 'botlog', summary: {channel_id: 0}}, {slug: 'serverlog', summary: {channel_id: 0}}, {slug: 'automod', summary: {log_channel: 99, rules_on: 1}}];
-    assert.deepEqual(plain(Overview.attention(modules, channels)).map(a => a.slug), ['welcome', 'botlog', 'serverlog']);
+    assert.deepEqual(plain(Overview.attention(modules, channels)).map(a => a.slug), ['welcome', 'botlog', 'serverlog', 'automod']);
     assert.equal(plain(Overview.attention(modules, channels))[1].text, 'overview.log.unset');
 });
 
@@ -228,6 +228,36 @@ test('mergeChecks puts blockers first and caps at three', () => {
     assert.deepEqual(merged.map(n => n.text), ['overview.missing_perm{"perm":"A","lose":"x"}', 'overview.missing_perm{"perm":"B","lose":"x"}', 'a']);
     assert.deepEqual(merged.slice(0, 2).map(n => n.href), ['/permissions', '/permissions']);
     assert.equal(merged[2].slug, 'welcome');
+});
+
+test('group folds two or more module notices into one', () => {
+    const {Overview} = overview();
+    assert.deepEqual(plain(Overview.group([])), []);
+    assert.deepEqual(plain(Overview.group(NOTICES.slice(0, 1))), NOTICES.slice(0, 1));
+    assert.deepEqual(plain(Overview.group(NOTICES)), [{slugs: ['welcome', 'botlog', 'serverlog']}]);
+});
+
+// 三条黄条摞在一起像"出了三个错"；每条在下面的模块行里已经写了一遍，这里只留一行带链接的汇总
+test('several unfinished modules share one notice that links to each', async () => {
+    const {nodes, cards} = overviewPage();
+    const {Overview} = overview({nodes, cards});
+    await Overview.render({modules: [{slug: 'welcome', summary: {welcome_channel: 0, farewell_channel: 0, auto_roles_count: 0}}, {slug: 'botlog', summary: {channel_id: 0}}]});
+    assert.equal(nodes['ov-attention'].children.length, 1);
+    const [label, ...rest] = nodes['ov-attention'].children[0].children;
+    assert.equal(rest.length, 0);
+    assert.equal(label.children[0], 'overview.attention_many{"n":2}');
+    assert.deepEqual(label.children.filter(c => c.tagName === 'a').map(a => [a.dataset.mod, a.href, a.textContent]),
+        [['welcome', '#welcome', 'nav.module.welcome'], ['botlog', '#botlog', 'nav.module.botlog']]);
+});
+
+test('permission problems keep their own notices above the folded one', async () => {
+    const {nodes, cards} = overviewPage();
+    const {Overview} = overview({nodes, cards, checkup: {available: true, blockers: [problem('Send Messages')], warnings: []}});
+    await Overview.render({modules: [{slug: 'botlog', summary: {channel_id: 0}}, {slug: 'serverlog', summary: {channel_id: 0}}]});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(nodes['ov-attention'].children.length, 2);
+    assert.equal(nodes['ov-attention'].children[0].children[1].href, '/permissions');
+    assert.equal(nodes['ov-attention'].children[1].children[0].children[0], 'overview.attention_many{"n":2}');
 });
 
 test('mergeChecks ignores unavailable checkups', () => {

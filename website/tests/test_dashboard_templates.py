@@ -96,6 +96,8 @@ class DashboardTemplateTests(unittest.TestCase):
                        'id="lv-mode"','id="lv-channel-row"','id="lv-channel"','id="lv-no-permission"','id="lv-empty"','id="lv-rewards"','id="lv-add"','id="lv-limit"']:
             self.assertIn(needle,page)
         self.assertLess(page.index('id="panel-leveling-board"'),page.index('id="lb-list"'))
+        # 没有奖励时是带小凛的空状态，不是一行灰字
+        self.assertRegex(page,r'<div class="empty" id="lv-empty" hidden><img src="/static/images/rin/confused-480\.webp" alt="" width="96" height="96" loading="lazy"><p>还没有等级奖励。</p></div>')
         self.assertLess(page.index('id="lv-enabled"'),page.index('id="tab-leveling-settings"'))
         mode=page[page.index('id="lv-mode"'):page.index('</select>')]
         self.assertEqual(re.findall(r'value="([a-z]+)"',mode),['here','channel','off'])

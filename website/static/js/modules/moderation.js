@@ -7,7 +7,7 @@
 
     function renderCases(cases) {
         const box = el('mod-cases');
-        if (!cases?.length) { box.innerHTML = `<div class="empty"><p>${escapeHtml(tr('moderation.no_cases'))}</p></div>`; return; }
+        if (!cases?.length) { box.innerHTML = `<div class="empty"><img src="/static/images/rin/confused-480.webp" alt="" width="96" height="96" loading="lazy"><p>${escapeHtml(tr('moderation.no_cases'))}</p></div>`; return; }
         box.innerHTML = cases.map(c => {
             const time = new Date(c.created_at * 1000);
             const when = time.toLocaleDateString('zh-CN') + ' ' + time.toLocaleTimeString('zh-CN', {hour: '2-digit', minute: '2-digit'});

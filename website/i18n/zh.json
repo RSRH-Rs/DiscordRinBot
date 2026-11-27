@@ -261,6 +261,8 @@
       "none": "没有进行中的抽奖"
     },
     "attention_item": "{module}：{text}",
+    "attention_many": "还有 {n} 处没设好：",
+    "attention_sep": "、",
     "attention_go": "去处理"
   },
   "preview": {

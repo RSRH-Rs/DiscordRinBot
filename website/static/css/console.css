@@ -600,6 +600,7 @@ a.server-row:hover .server-name { color: var(--accent-text); }
 .notice--warn { background: var(--warn-soft); color: var(--warn); }
 .notice span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .notice a { flex-shrink: 0; text-decoration: underline; text-underline-offset: 3px; }
+.notice span a { font-weight: 600; }
 .ov-error { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 12px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); }
 .ov-error span { flex: 1; }
 .mod-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -658,6 +659,9 @@ a.server-row:hover .server-name { color: var(--accent-text); }
 .lv-channel-row > .row { border-top: 1px solid var(--line); }
 .lv-rewards { display: flex; flex-direction: column; margin-top: 12px; }
 .lv-rewards:empty { display: none; }
+/* 还没有奖励时，“添加奖励”跟着空状态居中，读成一句话加一个动作 */
+.empty:not([hidden]) + .lv-rewards + .actions { justify-content: center; margin-top: 0; }
+.empty:has(+ .lv-rewards) { padding-bottom: 16px; }
 .lv-reward { position: relative; display: grid; grid-template-columns: 104px 12px minmax(0, 1fr) 36px; align-items: center; column-gap: 8px; padding-bottom: 16px; }
 .lv-reward:last-child { padding-bottom: 0; }
 .lv-reward:not(:last-child)::before { content: ""; position: absolute; left: 20px; top: var(--control-h); bottom: 0; border-left: 1px solid var(--field-line); }
