@@ -59,7 +59,7 @@ class General(commands.Cog):
         await ctx.send(embed=card, view=view)
 
     @commands.hybrid_command(
-        name="setstatus", description="[Owner] 修改机器人的活动状态"
+        name="setstatus", description="修改机器人的活动状态（仅主人可用）"
     )
     @owner_only()
     async def setstatus(
@@ -101,7 +101,7 @@ class General(commands.Cog):
 
         await ctx.send(f"✅ 状态已更新为: **{type} {text}**")
 
-    @commands.hybrid_command(name="resetstatus", description="[Owner] 重置/清除状态")
+    @commands.hybrid_command(name="resetstatus", description="重置/清除状态（仅主人可用）")
     @owner_only()
     async def resetstatus(self, ctx):
         async with aiosqlite.connect(BOTCONFIG_DB) as db:
@@ -120,7 +120,7 @@ class General(commands.Cog):
         await ctx.send("✅ 状态已重置")
 
     @commands.hybrid_command(
-        name="setbio", description="[Owner] 修改机器人的简介 (About Me)"
+        name="setbio", description="修改机器人的简介 About Me（仅主人可用）"
     )
     @owner_only()
     async def setbio(self, ctx, *, text: str):
