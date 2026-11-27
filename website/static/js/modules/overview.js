@@ -29,6 +29,7 @@ window.Overview = (() => {
             if (!summary.rewards) return null;
             parts.push(tr('overview.leveling.rewards', {n: summary.rewards}));
         } else if (slug === 'automod') {
+            if (summary.rules_on === undefined) return null;  // never saved: there is no rule count to show
             parts.push(tr('overview.automod.rules', {n: summary.rules_on}));
             if (summary.log_channel) parts.push(tr('overview.logs_to', {channel: channel(summary.log_channel)}));
         } else if (slug === 'moderation') {

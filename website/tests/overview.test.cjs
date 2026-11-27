@@ -67,6 +67,8 @@ test('summaryText describes real config and flags what is missing', () => {
     assert.deepEqual(s('botlog', {channel_id: 0}), {text: 'overview.log.unset', warn: true});
     assert.deepEqual(s('serverlog', {channel_id: 5}), {text: 'overview.channel_deleted', warn: true});
     assert.deepEqual(s('automod', {log_channel: 0, rules_on: 3}), {text: 'overview.automod.rules{"n":3}', warn: false});
+    // 从没保存过自动审核的服务器只有 {enabled}，没有规则数：用模块介绍，不能拼出 undefined
+    assert.equal(s('automod', {enabled: 0}), null);
     assert.deepEqual(s('roles', {panels: 2}), {text: 'overview.roles.panels{"n":2}', warn: false});
     assert.deepEqual(s('giveaway', {active: 0}), {text: 'overview.giveaway.none', warn: false});
     assert.equal(s('music', null), null);

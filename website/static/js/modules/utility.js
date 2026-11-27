@@ -54,7 +54,7 @@ window.CommandToggles = (() => {
         }
         if (!visible.length) { const empty = document.createElement('p'); empty.className = 'empty'; empty.textContent = tr('utility.no_match'); box.append(empty); }
         box.inert = saving;
-        el('util-search-status').textContent = tr('utility.showing', {n: visible.length, total: data.length});
+        el('util-search-status').textContent = filtering ? tr('utility.showing', {n: visible.length, total: data.length}) : '';  // unfiltered, the summary line below already says it
         el('util-summary').textContent = tr('utility.summary', {total: data.length, on: data.filter(c => c.enabled).length});
     }
     async function change(commands, enabled) {

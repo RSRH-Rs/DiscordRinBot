@@ -207,7 +207,7 @@
   },
   "overview": {
     "hero_default": "小凛在这里值班",
-    "hero": "小凛在这里值班 {time} 了",
+    "hero": "小凛在这里值班 {time}了",
     "toggle_label": "开关{module}",
     "toggle_blocked": "这一页还有未保存的更改，先去保存或重置哦。",
     "toggle_failed": "没切换成功：{reason}",

@@ -46,6 +46,16 @@ test('groups render open with their translated label', () => {
     assert.match(groups[0].children[0].textContent, /^音乐/);
 });
 
+test('the shown count only appears while a filter narrows the list', () => {
+    const {T, elements} = fixture(async () => ({ok: true}));
+    T.render();
+    assert.equal(elements['util-search-status'].textContent, '');
+    assert.equal(elements['util-summary'].textContent, 'utility.summary');
+    elements['command-search'].value = 'play';
+    T.render();
+    assert.equal(elements['util-search-status'].textContent, 'utility.showing');
+});
+
 test('failed immediate toggle preserves prior state; retry succeeds', async () => {
     let fail = true;
     const {T, state, toasts} = fixture(async () => { if (fail) throw Error('503'); return {ok: true}; });

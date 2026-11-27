@@ -456,6 +456,16 @@ img { max-width: 100%; }
 
 .search-select { position: relative; width: 240px; max-width: 100%; }
 .row--block .search-select { width: 100%; }
+/* 选项少、不带搜索的原生下拉，合上时和自绘下拉长得一样：同一个箭头、同一个位置 */
+select.select {
+    appearance: none; -webkit-appearance: none; padding-right: 32px; text-overflow: ellipsis; cursor: pointer;
+    background-image:
+        linear-gradient(45deg, transparent calc(50% - .75px), currentColor calc(50% - .75px), currentColor calc(50% + .75px), transparent calc(50% + .75px)),
+        linear-gradient(-45deg, transparent calc(50% - .75px), currentColor calc(50% - .75px), currentColor calc(50% + .75px), transparent calc(50% + .75px));
+    background-size: 5px 5px; background-repeat: no-repeat;
+    background-position: right 16.5px top calc(50% + 1px), right 11.5px top calc(50% + 1px);
+}
+select.select:disabled { cursor: not-allowed; }
 .select-trigger { position: relative; display: block; width: 100%; padding-right: 32px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .select-trigger::after { content: ""; position: absolute; right: 13px; top: calc(50% - 5px); width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
 .select-trigger:disabled { opacity: .6; cursor: not-allowed; }
