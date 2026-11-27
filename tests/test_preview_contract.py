@@ -20,6 +20,8 @@ GIVEAWAY = "rinbot/cogs/giveaway.py"
 MODERATION = "rinbot/cogs/moderation.py"
 LEVELING = "rinbot/cogs/leveling.py"
 AUTOMOD = "rinbot/cogs/automod.py"
+BOTLOG = "rinbot/cogs/botlog.py"
+SERVERLOG = "rinbot/cogs/serverlog.py"
 ROUTES = "website/routes.py"
 
 # 键（去掉 preview.bot. 前缀）-> [(源文件, 源码里那个字符串字面量引号之间的内容)]
@@ -71,6 +73,39 @@ SOURCES: dict[str, list[tuple[str, str]]] = {
     "automod.field_word": [(AUTOMOD, "触发词")],
     "automod.field_word_value": [(AUTOMOD, "||{word}||")],
     "automod.field_link": [(AUTOMOD, "链接")],
+    "botlog.author": [(BOTLOG, "系统日志 · {label}"), (ROUTES, "系统日志 · {label}")],
+    "botlog.level_error": [(EMBEDS, "错误")],
+    "botlog.level_config": [(EMBEDS, "配置变更")],
+    "botlog.error_title": [(BOTLOG, "出错了（错误编号 {error_id}）")],
+    "botlog.error_body": [(BOTLOG, "指令执行失败: /{cmd}")],
+    "botlog.field_user": [(BOTLOG, "用户")],
+    "botlog.field_channel": [(BOTLOG, "频道")],
+    "botlog.footer": [(BOTLOG, "Guild ID: {guild_id}")],
+    "botlog.config_title": [(ROUTES, "自动审核配置已更新")],
+    "botlog.field_actor": [(ROUTES, "操作者")],
+    "botlog.config_footer": [(ROUTES, "网页控制台 · Guild ID: {guild_id}")],
+    "serverlog.message_title": [(SERVERLOG, "消息被删除")],
+    "serverlog.field_author": [(SERVERLOG, "作者")],
+    "serverlog.field_channel": [(SERVERLOG, "频道")],
+    "serverlog.author_footer": [(SERVERLOG, "作者 ID: {message.author.id}")],
+    "serverlog.member_title": [(SERVERLOG, "成员加入")],
+    "serverlog.member_body": [(SERVERLOG, "{member.mention} 加入了服务器")],
+    "serverlog.field_created": [(SERVERLOG, "账号创建于")],
+    "serverlog.field_count": [(SERVERLOG, "当前成员数")],
+    "serverlog.user_footer": [(SERVERLOG, "用户 ID: {member.id}")],
+    "serverlog.nick_title": [(SERVERLOG, "昵称变更")],
+    "serverlog.field_member": [(SERVERLOG, "成员")],
+    "serverlog.field_before": [(SERVERLOG, "之前")],
+    "serverlog.field_after": [(SERVERLOG, "之后")],
+    "serverlog.ban_title": [(SERVERLOG, "成员被封禁")],
+    "serverlog.ban_body": [(SERVERLOG, "**{user}** 被封禁")],
+    "serverlog.channel_title": [(SERVERLOG, "频道已创建")],
+    "serverlog.role_title": [(SERVERLOG, "身份组已创建")],
+    "serverlog.created_body": [(SERVERLOG, "{channel.mention}（`{channel.name}`）"), (SERVERLOG, "{role.mention}（`{role.name}`）")],
+    "serverlog.voice_title": [(SERVERLOG, "加入语音")],
+    "serverlog.voice_body": [(SERVERLOG, "{member.mention} → {after.channel.mention}")],
+    "serverlog.server_title": [(SERVERLOG, "服务器设置已更新")],
+    "serverlog.server_body": [(SERVERLOG, "名称: `{before.name}` → `{after.name}`")],
 }
 
 

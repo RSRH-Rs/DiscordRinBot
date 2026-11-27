@@ -371,3 +371,99 @@ test('leveling: master switch off adds a line on top', () => {
     assert.deepEqual(blocks[0], {type: 'note', text: '等级系统的总开关关着，现在不会发送升级提示。'});
     assert.equal(chats(blocks).length, 1);
 });
+
+/* ── Bot log and server log ── */
+const botlog = (over = {}) => run('botlog', {enabled: true, channel: '机器人日志', kinds: ['error', 'config'], ...over});
+const SERVER_KINDS = ['message', 'member', 'member_update', 'ban', 'channel', 'role', 'voice', 'server'];
+const serverlog = (over = {}) => run('serverlog', {enabled: true, channel: '事件日志', kinds: SERVER_KINDS, ...over});
+const cells = embed => (embed.fields || []).map(f => [f.name, text(f.value), f.inline]);
+
+test('botlog: error and config show their sample entries', () => {
+    const blocks = botlog();
+    assert.deepEqual(blocks[0], {type: 'channel', name: '机器人日志'});
+    assert.deepEqual(notes(blocks), []);
+    const [error, config] = embeds(blocks);
+    assert.equal(error.kind, contract.kinds['botlog.error']);
+    assert.equal(error.author, '系统日志 · 错误');
+    assert.equal(error.title, '出错了（错误编号 3F9A1C2E）');
+    assert.equal(text(error.description), '指令执行失败: /play');
+    assert.deepEqual(cells(error), [['用户', '@sk8_kitty', true], ['频道', '#聊天', true]]);
+    assert.equal(error.footer, 'Guild ID: 123456789012345678');
+    assert.equal(config.kind, contract.kinds['botlog.config']);
+    assert.equal(config.author, '系统日志 · 配置变更');
+    assert.equal(config.title, '自动审核配置已更新');
+    assert.deepEqual(cells(config).map(c => c[0]), ['操作者']);
+    assert.equal(config.footer, '网页控制台 · Guild ID: 123456789012345678');
+});
+
+test('botlog: entries follow the order of the checkboxes', () => {
+    assert.deepEqual(embeds(botlog({kinds: ['config']})).map(e => e.author), ['系统日志 · 配置变更']);
+    assert.deepEqual(embeds(botlog({kinds: ['error', 'warning', 'info', 'config']})).map(e => e.author), ['系统日志 · 错误', '系统日志 · 配置变更']);
+});
+
+test('botlog: warning and info only add one note', () => {
+    const both = botlog({kinds: ['warning', 'info']});
+    assert.equal(embeds(both).length, 0);
+    assert.deepEqual(notes(both), ['小凛目前没有“警告”和“信息”这两类日志，勾选它们不会多发消息。']);
+    assert.equal(notes(botlog({kinds: ['error', 'info']})).length, 1);
+});
+
+test('botlog: no channel, switch off, nothing checked each explain themselves', () => {
+    assert.deepEqual(notes(botlog({channel: null})), ['还没选频道，日志发不出去。']);
+    assert.equal(botlog({channel: null}).some(b => b.type === 'channel'), false);
+    assert.deepEqual(botlog({enabled: false})[0], {type: 'note', text: '总开关关着，现在不会发送日志。'});
+    assert.deepEqual(notes(botlog({kinds: []})), ['一项都没勾，不会发送日志。']);
+    assert.equal(embeds(botlog({kinds: []})).length, 0);
+    assert.deepEqual(notes(botlog({enabled: false, channel: null, kinds: []})), ['总开关关着，现在不会发送日志。', '还没选频道，日志发不出去。', '一项都没勾，不会发送日志。']);
+});
+
+test('serverlog: one embed per checked category, in page order', () => {
+    const all = serverlog();
+    assert.deepEqual(embeds(all).map(e => e.title), ['消息被删除', '成员加入', '昵称变更', '成员被封禁', '频道已创建', '身份组已创建', '加入语音', '服务器设置已更新']);
+    assert.deepEqual(embeds(serverlog({kinds: ['voice', 'ban']})).map(e => e.title), ['加入语音', '成员被封禁']);
+    assert.deepEqual(embeds(serverlog({kinds: ['nope', 'role']})).map(e => e.title), ['身份组已创建']);
+});
+
+test('serverlog: every category matches the contract kind', () => {
+    const shown = embeds(serverlog());
+    SERVER_KINDS.forEach((kind, index) => assert.equal(shown[index].kind, contract.kinds['serverlog.' + kind], kind));
+});
+
+test('serverlog: each entry is drawn with all its fixed parts', () => {
+    const [message, member, nick, ban, channel, role, voice, server] = embeds(serverlog());
+    assert.equal(text(message.description), '今晚谁上分');
+    assert.deepEqual(cells(message), [['作者', '@tiny_reaper', true], ['频道', '#聊天', true]]);
+    assert.equal(message.footer, '作者 ID: 123456789012345678');
+    assert.equal(text(member.description), '@sk8_kitty 加入了服务器');
+    assert.deepEqual(cells(member), [['账号创建于', '2 年前', true], ['当前成员数', '128', true]]);
+    assert.equal(member.footer, '用户 ID: 123456789012345678');
+    assert.equal(nick.description, undefined);
+    assert.deepEqual(cells(nick), [['成员', '@sk8_kitty', false], ['之前', 'sk8', true], ['之后', '滑板猫', true]]);
+    assert.equal(nick.footer, '用户 ID: 123456789012345678');
+    assert.deepEqual(ban.description, [{text: 'tiny_reaper', bold: true}, {text: ' 被封禁'}]);
+    assert.equal(ban.fields, undefined);
+    assert.equal(voice.footer, '用户 ID: 123456789012345678');
+    assert.deepEqual(voice.description.map(p => [p.text, Boolean(p.mention)]), [['@sk8_kitty', true], [' → ', false], ['#一起听歌', true]]);
+    assert.deepEqual(server.description.map(p => [p.text, Boolean(p.code)]), [['名称: ', false], ['凛的茶话会', true], [' → ', false], ['凛的茶话室', true]]);
+    assert.equal(channel.footer, undefined);
+    assert.equal(role.footer, undefined);
+    assert.equal(server.footer, undefined);
+});
+
+test('serverlog: created channel shows the mention and the name as code', () => {
+    const [channel, role] = embeds(serverlog({kinds: ['channel', 'role']}));
+    assert.deepEqual(channel.description, [{text: '#活动公告', mention: true}, {text: '（'}, {text: '活动公告', code: true}, {text: '）'}]);
+    assert.deepEqual(role.description, [{text: '@常客', mention: true}, {text: '（'}, {text: '常客', code: true}, {text: '）'}]);
+});
+
+test('serverlog: the one-example note closes the list', () => {
+    assert.deepEqual(notes(serverlog()), ['每类只举一个例子，实际还会记录同一类里的其他事件。']);
+    assert.equal(serverlog().at(-1).type, 'note');
+});
+
+test('serverlog: no channel, switch off, nothing checked each explain themselves', () => {
+    assert.deepEqual(notes(serverlog({channel: null, kinds: ['ban']})), ['还没选频道，日志发不出去。', '每类只举一个例子，实际还会记录同一类里的其他事件。']);
+    assert.deepEqual(serverlog({enabled: false})[0], {type: 'note', text: '总开关关着，现在不会发送日志。'});
+    assert.deepEqual(notes(serverlog({kinds: []})), ['一项都没勾，不会发送日志。']);
+    assert.equal(chats(serverlog({kinds: []})).length, 0);
+});

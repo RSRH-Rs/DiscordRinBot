@@ -27,8 +27,8 @@ class Parser(HTMLParser):
 
 # Pages with a Discord preview beside the form, the scripts that draw them, and the pages whose
 # records list follows the preview: (slug, last setting id, records list id).
-EDITOR_PAGES=['welcome','roles','giveaway','moderation','automod','leveling']
-PREVIEW_SCRIPTS=['giveaway','moderation','automod','leveling']
+EDITOR_PAGES=['welcome','roles','giveaway','moderation','automod','leveling','botlog','serverlog']
+PREVIEW_SCRIPTS=['giveaway','moderation','automod','leveling','logs']
 RECORD_PAGES=[('giveaway','gw-create-btn','gw-list'),('moderation','mod-bt','mod-cases')]
 
 

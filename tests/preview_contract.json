@@ -29,13 +29,31 @@
     "moderation.mute": "warning",
     "moderation.kick": "error",
     "moderation.ban": "error",
-    "automod": "warning"
+    "automod": "warning",
+    "serverlog.message": "error",
+    "serverlog.member": "success",
+    "serverlog.member_update": "warning",
+    "serverlog.ban": "error",
+    "serverlog.channel": "success",
+    "serverlog.role": "success",
+    "serverlog.voice": "log",
+    "serverlog.server": "warning",
+    "botlog.error": "error",
+    "botlog.config": "success"
   },
   "events": {
     "moderation.warn": "warn",
     "moderation.mute": "mute",
     "moderation.kick": "kick",
     "moderation.ban": "ban",
-    "automod": "automod"
+    "automod": "automod",
+    "serverlog.message": "message_delete",
+    "serverlog.member": "member_join",
+    "serverlog.member_update": "nick_change",
+    "serverlog.ban": "member_ban",
+    "serverlog.channel": "channel_create",
+    "serverlog.role": "role_create",
+    "serverlog.voice": "voice_join",
+    "serverlog.server": "guild_update"
   }
 }

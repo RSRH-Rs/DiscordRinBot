@@ -323,6 +323,43 @@
         "field_word": "触发词",
         "field_word_value": "||{word}||",
         "field_link": "链接"
+      },
+      "botlog": {
+        "author": "系统日志 · {level}",
+        "level_error": "错误",
+        "level_config": "配置变更",
+        "error_title": "出错了（错误编号 {id}）",
+        "error_body": "指令执行失败: /{command}",
+        "field_user": "用户",
+        "field_channel": "频道",
+        "footer": "Guild ID: {id}",
+        "config_title": "自动审核配置已更新",
+        "field_actor": "操作者",
+        "config_footer": "网页控制台 · Guild ID: {id}"
+      },
+      "serverlog": {
+        "message_title": "消息被删除",
+        "field_author": "作者",
+        "field_channel": "频道",
+        "author_footer": "作者 ID: {id}",
+        "member_title": "成员加入",
+        "member_body": "{member} 加入了服务器",
+        "field_created": "账号创建于",
+        "field_count": "当前成员数",
+        "user_footer": "用户 ID: {id}",
+        "nick_title": "昵称变更",
+        "field_member": "成员",
+        "field_before": "之前",
+        "field_after": "之后",
+        "ban_title": "成员被封禁",
+        "ban_body": "**{user}** 被封禁",
+        "channel_title": "频道已创建",
+        "role_title": "身份组已创建",
+        "created_body": "{mention}（`{name}`）",
+        "voice_title": "加入语音",
+        "voice_body": "{member} → {channel}",
+        "server_title": "服务器设置已更新",
+        "server_body": "名称: `{before}` → `{after}`"
       }
     },
     "note": {
@@ -357,6 +394,13 @@
         "no_channel": "还没选频道，升级提示发不出去。",
         "reward": "升到 {level} 级会直接获得 @{role}，不另发消息。",
         "disabled": "等级系统的总开关关着，现在不会发送升级提示。"
+      },
+      "logs": {
+        "disabled": "总开关关着，现在不会发送日志。",
+        "no_channel": "还没选频道，日志发不出去。",
+        "none_checked": "一项都没勾，不会发送日志。",
+        "no_such_logs": "小凛目前没有“警告”和“信息”这两类日志，勾选它们不会多发消息。",
+        "one_each": "每类只举一个例子，实际还会记录同一类里的其他事件。"
       }
     },
     "sample": {
@@ -374,6 +418,21 @@
         "repeat": "有人一起打游戏吗",
         "link": "快来领 {url}",
         "channel": "聊天"
+      },
+      "logs": {
+        "channel": "聊天",
+        "command": "play",
+        "error_id": "3F9A1C2E",
+        "deleted_message": "今晚谁上分",
+        "created": "2 年前",
+        "count": "128",
+        "nick_before": "sk8",
+        "nick_after": "滑板猫",
+        "new_channel": "活动公告",
+        "new_role": "常客",
+        "voice": "一起听歌",
+        "old_name": "凛的茶话会",
+        "new_name": "凛的茶话室"
       }
     }
   },

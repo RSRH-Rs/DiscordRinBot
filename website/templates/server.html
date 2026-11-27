@@ -356,35 +356,45 @@
     <div id="util-commands"></div>
 </section>
 
-<section class="page" id="pg-botlog" data-slug="botlog" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.botlog') }}" data-draft>
-    {{ page_head(tr('nav.module.botlog'), tr('logs.bot_intro'), 'bl-enabled', tr('logs.enabled')) }}
-    <div class="list">
-        {% call row(tr('logs.channel'), tr('logs.channel_hint'), 'bl-ch', depends='bl-enabled') %}<select class="select" id="bl-ch" data-search="{{ tr('logs.channel') }}"><option value="0">{{ tr('logs.off') }}</option></select>{% endcall %}
-        {% call row(tr('logs.levels'), tr('logs.levels_hint'), None, depends='bl-enabled', block=True) %}
-        <div class="check-list">
-            {%- for kind in ['error', 'warning', 'info', 'config'] %}
-            <label class="check-chip"><input type="checkbox" value="{{ kind }}" data-log-kind>{{ tr('logs.level.' ~ kind) }}</label>
-            {%- endfor %}
+<section class="page page--editor" id="pg-botlog" data-slug="botlog" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.botlog') }}" data-draft>
+    <div class="editor">
+        <div class="editor-form">
+            {{ page_head(tr('nav.module.botlog'), tr('logs.bot_intro'), 'bl-enabled', tr('logs.enabled')) }}
+            <div class="list">
+                {% call row(tr('logs.channel'), tr('logs.channel_hint'), 'bl-ch', depends='bl-enabled') %}<select class="select" id="bl-ch" data-search="{{ tr('logs.channel') }}"><option value="0">{{ tr('logs.off') }}</option></select>{% endcall %}
+                {% call row(tr('logs.levels'), tr('logs.levels_hint'), None, depends='bl-enabled', block=True) %}
+                <div class="check-list">
+                    {%- for kind in ['error', 'warning', 'info', 'config'] %}
+                    <label class="check-chip"><input type="checkbox" value="{{ kind }}" data-log-kind>{{ tr('logs.level.' ~ kind) }}</label>
+                    {%- endfor %}
+                </div>
+                {% endcall %}
+                {% call row(tr('logs.test'), tr('logs.test_hint'), None, depends='bl-enabled') %}<button type="button" class="btn btn--secondary" id="bl-test">{{ tr('logs.test') }}</button>{% endcall %}
+            </div>
         </div>
-        {% endcall %}
-        {% call row(tr('logs.test'), tr('logs.test_hint'), None, depends='bl-enabled') %}<button type="button" class="btn btn--secondary" id="bl-test">{{ tr('logs.test') }}</button>{% endcall %}
+        {{ preview_pane('botlog') }}
     </div>
 </section>
 
-<section class="page" id="pg-serverlog" data-slug="serverlog" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.serverlog') }}" data-draft>
-    {{ page_head(tr('nav.module.serverlog'), tr('logs.server_intro'), 'sl-enabled', tr('logs.server_enabled')) }}
-    <div class="list">
-        {% call row(tr('logs.channel'), tr('logs.channel_hint'), 'sl-ch', depends='sl-enabled') %}<select class="select" id="sl-ch" data-search="{{ tr('logs.channel') }}"><option value="0">{{ tr('logs.off') }}</option></select>{% endcall %}
-        {% call row(tr('logs.categories'), tr('logs.categories_hint'), None, depends='sl-enabled', block=True) %}
-        <div class="check-list">
-            {%- for kind in ['message', 'member', 'member_update', 'ban', 'channel', 'role', 'voice', 'server'] %}
-            <label class="check-chip"><input type="checkbox" value="{{ kind }}" data-log-kind>{{ tr('logs.category.' ~ kind) }}</label>
-            {%- endfor %}
+<section class="page page--editor" id="pg-serverlog" data-slug="serverlog" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.serverlog') }}" data-draft>
+    <div class="editor">
+        <div class="editor-form">
+            {{ page_head(tr('nav.module.serverlog'), tr('logs.server_intro'), 'sl-enabled', tr('logs.server_enabled')) }}
+            <div class="list">
+                {% call row(tr('logs.channel'), tr('logs.channel_hint'), 'sl-ch', depends='sl-enabled') %}<select class="select" id="sl-ch" data-search="{{ tr('logs.channel') }}"><option value="0">{{ tr('logs.off') }}</option></select>{% endcall %}
+                {% call row(tr('logs.categories'), tr('logs.categories_hint'), None, depends='sl-enabled', block=True) %}
+                <div class="check-list">
+                    {%- for kind in ['message', 'member', 'member_update', 'ban', 'channel', 'role', 'voice', 'server'] %}
+                    <label class="check-chip"><input type="checkbox" value="{{ kind }}" data-log-kind>{{ tr('logs.category.' ~ kind) }}</label>
+                    {%- endfor %}
+                </div>
+                {% endcall %}
+                {% call row(tr('logs.test'), tr('logs.test_hint'), None, depends='sl-enabled') %}<button type="button" class="btn btn--secondary" id="sl-test">{{ tr('logs.test') }}</button>{% endcall %}
+            </div>
+            <p class="note note--info">{{ icon('info') }}<span>{{ tr('logs.audit_note') }}</span></p>
         </div>
-        {% endcall %}
-        {% call row(tr('logs.test'), tr('logs.test_hint'), None, depends='sl-enabled') %}<button type="button" class="btn btn--secondary" id="sl-test">{{ tr('logs.test') }}</button>{% endcall %}
+        {{ preview_pane('serverlog') }}
     </div>
-    <p class="note note--info">{{ icon('info') }}<span>{{ tr('logs.audit_note') }}</span></p>
 </section>
 
 {% endblock %}
@@ -409,5 +419,6 @@
 <script src="{{ url_for('static', filename='js/previews/moderation.js') }}?v=20261108a"></script>
 <script src="{{ url_for('static', filename='js/previews/automod.js') }}?v=20261108a"></script>
 <script src="{{ url_for('static', filename='js/previews/leveling.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/previews/logs.js') }}?v=20261108a"></script>
 <script src="{{ url_for('static', filename='js/message-preview.js') }}?v=20261108c"></script>
 {% endblock %}
