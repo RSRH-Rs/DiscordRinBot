@@ -181,61 +181,66 @@
     </div>
 </section>
 
-<section class="page" id="pg-automod" data-slug="automod" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.automod') }}" data-draft>
-    {{ page_head(tr('nav.module.automod'), tr('automod.intro'), 'am-enabled', tr('automod.enabled')) }}
-    {{ tabs('automod', [('rules', tr('automod.tab.rules')), ('words', tr('automod.tab.words')), ('links', tr('automod.tab.links'))]) }}
-    {% call tab_panel('automod', 'rules') %}
-        <div class="section">
-            <div class="list">
-                {% call row(tr('automod.log'), tr('automod.log_hint'), 'am-log', depends='am-enabled') %}<select class="select" id="am-log" data-search="{{ tr('automod.log') }}"><option value="0">{{ tr('common.not_set') }}</option></select>{% endcall %}
-            </div>
+<section class="page page--editor" id="pg-automod" data-slug="automod" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.automod') }}" data-draft>
+    <div class="editor">
+        <div class="editor-form">
+            {{ page_head(tr('nav.module.automod'), tr('automod.intro'), 'am-enabled', tr('automod.enabled')) }}
+            {{ tabs('automod', [('rules', tr('automod.tab.rules')), ('words', tr('automod.tab.words')), ('links', tr('automod.tab.links'))]) }}
+            {% call tab_panel('automod', 'rules') %}
+                <div class="section">
+                    <div class="list">
+                        {% call row(tr('automod.log'), tr('automod.log_hint'), 'am-log', depends='am-enabled') %}<select class="select" id="am-log" data-search="{{ tr('automod.log') }}"><option value="0">{{ tr('common.not_set') }}</option></select>{% endcall %}
+                    </div>
+                </div>
+                <div class="section">
+                    <h3 class="section-title">{{ tr('automod.spam') }}</h3>
+                    <div class="list">
+                        {% call row(tr('automod.spam_on'), tr('automod.spam_hint'), 'am-spam', depends='am-enabled', cls='row--switch') %}{{ toggle('am-spam', tr('automod.spam_on')) }}{% endcall %}
+                        {% call row(tr('automod.spam_threshold'), tr('automod.spam_threshold_hint'), 'am-si', depends='am-spam', sub=True, cls='row--sentence') %}
+                        {{ num('am-si', tr('automod.seconds'), 2, 30, 5) }}<span class="unit">{{ tr('automod.within') }}</span>{{ num('am-st', tr('automod.messages'), 2, 20, 5, tr('automod.messages_label')) }}
+                        {% endcall %}
+                        {% call row(tr('automod.mute'), tr('automod.mute_hint'), None, depends='am-spam', block=True, sub=True) %}
+                        <div class="duration-field"><div class="seg" data-duration data-for="am-mute" role="group" aria-label="{{ tr('automod.mute') }}"></div><input type="number" id="am-mute" min="60" max="86400" value="300" hidden></div>
+                        {% endcall %}
+                    </div>
+                </div>
+                <div class="section">
+                    <h3 class="section-title">{{ tr('automod.other') }}</h3>
+                    <div class="list">
+                        {% call row(tr('automod.caps'), tr('automod.caps_hint'), 'am-caps', depends='am-enabled', cls='row--switch') %}{{ toggle('am-caps', tr('automod.caps')) }}{% endcall %}
+                        {% call row(tr('automod.caps_threshold'), None, 'am-ct', depends='am-caps', sub=True) %}{{ num('am-ct', '%', 50, 100, 70) }}{% endcall %}
+                        {% call row(tr('automod.repeat'), tr('automod.repeat_hint'), 'am-repeat', depends='am-enabled', cls='row--switch') %}{{ toggle('am-repeat', tr('automod.repeat')) }}{% endcall %}
+                        {% call row(tr('automod.repeat_threshold'), None, 'am-rt', depends='am-repeat', sub=True) %}{{ num('am-rt', tr('automod.times'), 2, 10, 3) }}{% endcall %}
+                    </div>
+                </div>
+            {% endcall %}
+            {% call tab_panel('automod', 'words') %}
+                <div class="section">
+                    <h3 class="section-title">{{ tr('automod.badwords') }}</h3>
+                    <div class="list">
+                        {% call row(tr('automod.badwords_on'), tr('automod.badwords_hint'), 'am-bw', depends='am-enabled', cls='row--switch') %}{{ toggle('am-bw', tr('automod.badwords_on')) }}{% endcall %}
+                        {% call row(tr('automod.badwords_list'), None, 'am-bw-new', depends='am-bw', block=True, sub=True) %}
+                        <div class="chip-list" id="am-bw-tags" data-tags></div>
+                        <div class="chip-add"><input class="input" id="am-bw-new" placeholder="{{ tr('automod.badwords_placeholder') }}" data-draft-ignore><button type="button" class="btn btn--secondary" id="am-bw-add">{{ tr('automod.add') }}</button></div>
+                        {% endcall %}
+                    </div>
+                </div>
+            {% endcall %}
+            {% call tab_panel('automod', 'links') %}
+                <div class="section">
+                    <h3 class="section-title">{{ tr('automod.links') }}</h3>
+                    <div class="list">
+                        {% call row(tr('automod.links_on'), tr('automod.links_hint'), 'am-link', depends='am-enabled', cls='row--switch') %}{{ toggle('am-link', tr('automod.links_on')) }}{% endcall %}
+                        {% call row(tr('automod.whitelist'), None, 'am-wl-new', depends='am-link', block=True, sub=True) %}
+                        <div class="chip-list" id="am-wl-tags" data-tags></div>
+                        <div class="chip-add"><input class="input" id="am-wl-new" placeholder="{{ tr('automod.whitelist_placeholder') }}" data-draft-ignore><button type="button" class="btn btn--secondary" id="am-wl-add">{{ tr('automod.add') }}</button></div>
+                        {% endcall %}
+                    </div>
+                </div>
+            {% endcall %}
         </div>
-        <div class="section">
-            <h3 class="section-title">{{ tr('automod.spam') }}</h3>
-            <div class="list">
-                {% call row(tr('automod.spam_on'), tr('automod.spam_hint'), 'am-spam', depends='am-enabled', cls='row--switch') %}{{ toggle('am-spam', tr('automod.spam_on')) }}{% endcall %}
-                {% call row(tr('automod.spam_threshold'), tr('automod.spam_threshold_hint'), 'am-si', depends='am-spam', sub=True, cls='row--sentence') %}
-                {{ num('am-si', tr('automod.seconds'), 2, 30, 5) }}<span class="unit">{{ tr('automod.within') }}</span>{{ num('am-st', tr('automod.messages'), 2, 20, 5, tr('automod.messages_label')) }}
-                {% endcall %}
-                {% call row(tr('automod.mute'), tr('automod.mute_hint'), None, depends='am-spam', block=True, sub=True) %}
-                <div class="duration-field"><div class="seg" data-duration data-for="am-mute" role="group" aria-label="{{ tr('automod.mute') }}"></div><input type="number" id="am-mute" min="60" max="86400" value="300" hidden></div>
-                {% endcall %}
-            </div>
-        </div>
-        <div class="section">
-            <h3 class="section-title">{{ tr('automod.other') }}</h3>
-            <div class="list">
-                {% call row(tr('automod.caps'), tr('automod.caps_hint'), 'am-caps', depends='am-enabled', cls='row--switch') %}{{ toggle('am-caps', tr('automod.caps')) }}{% endcall %}
-                {% call row(tr('automod.caps_threshold'), None, 'am-ct', depends='am-caps', sub=True) %}{{ num('am-ct', '%', 50, 100, 70) }}{% endcall %}
-                {% call row(tr('automod.repeat'), tr('automod.repeat_hint'), 'am-repeat', depends='am-enabled', cls='row--switch') %}{{ toggle('am-repeat', tr('automod.repeat')) }}{% endcall %}
-                {% call row(tr('automod.repeat_threshold'), None, 'am-rt', depends='am-repeat', sub=True) %}{{ num('am-rt', tr('automod.times'), 2, 10, 3) }}{% endcall %}
-            </div>
-        </div>
-    {% endcall %}
-    {% call tab_panel('automod', 'words') %}
-        <div class="section">
-            <h3 class="section-title">{{ tr('automod.badwords') }}</h3>
-            <div class="list">
-                {% call row(tr('automod.badwords_on'), tr('automod.badwords_hint'), 'am-bw', depends='am-enabled', cls='row--switch') %}{{ toggle('am-bw', tr('automod.badwords_on')) }}{% endcall %}
-                {% call row(tr('automod.badwords_list'), None, 'am-bw-new', depends='am-bw', block=True, sub=True) %}
-                <div class="chip-list" id="am-bw-tags" data-tags></div>
-                <div class="chip-add"><input class="input" id="am-bw-new" placeholder="{{ tr('automod.badwords_placeholder') }}" data-draft-ignore><button type="button" class="btn btn--secondary" id="am-bw-add">{{ tr('automod.add') }}</button></div>
-                {% endcall %}
-            </div>
-        </div>
-    {% endcall %}
-    {% call tab_panel('automod', 'links') %}
-        <div class="section">
-            <h3 class="section-title">{{ tr('automod.links') }}</h3>
-            <div class="list">
-                {% call row(tr('automod.links_on'), tr('automod.links_hint'), 'am-link', depends='am-enabled', cls='row--switch') %}{{ toggle('am-link', tr('automod.links_on')) }}{% endcall %}
-                {% call row(tr('automod.whitelist'), None, 'am-wl-new', depends='am-link', block=True, sub=True) %}
-                <div class="chip-list" id="am-wl-tags" data-tags></div>
-                <div class="chip-add"><input class="input" id="am-wl-new" placeholder="{{ tr('automod.whitelist_placeholder') }}" data-draft-ignore><button type="button" class="btn btn--secondary" id="am-wl-add">{{ tr('automod.add') }}</button></div>
-                {% endcall %}
-            </div>
-        </div>
-    {% endcall %}
+        {{ preview_pane('automod') }}
+    </div>
 </section>
 
 <section class="page page--editor" id="pg-moderation" data-slug="moderation" data-group="{{ tr('nav.group.safety') }}" data-title="{{ tr('nav.module.moderation') }}" data-draft>
@@ -305,31 +310,36 @@
     </div>
 </section>
 
-<section class="page" id="pg-leveling" data-slug="leveling" data-group="{{ tr('nav.group.community') }}" data-title="{{ tr('nav.module.leveling') }}" data-draft>
-    {{ page_head(tr('nav.module.leveling'), tr('leveling.intro'), 'lv-enabled', tr('leveling.master')) }}
-    {{ tabs('leveling', [('settings', tr('leveling.tab.settings')), ('board', tr('leveling.tab.board'))]) }}
-    {% call tab_panel('leveling', 'settings') %}
-        <div class="section">
-            <div class="list">
-                {% call row(tr('leveling.notify'), None, 'lv-mode', depends='lv-enabled') %}<select class="select" id="lv-mode"><option value="here">{{ tr('leveling.notify_here') }}</option><option value="channel">{{ tr('leveling.notify_channel') }}</option><option value="off">{{ tr('leveling.notify_off') }}</option></select>{% endcall %}
-                <div class="lv-channel-row" id="lv-channel-row" hidden>
-                    {% call row(tr('leveling.channel'), None, 'lv-channel', depends='lv-enabled') %}<select class="select" id="lv-channel" data-search="{{ tr('leveling.channel') }}"><option value="0">{{ tr('common.not_set') }}</option></select>{% endcall %}
-                    <div class="lv-note lv-note--bad" id="lv-channel-error" hidden></div>
+<section class="page page--editor" id="pg-leveling" data-slug="leveling" data-group="{{ tr('nav.group.community') }}" data-title="{{ tr('nav.module.leveling') }}" data-draft>
+    <div class="editor">
+        <div class="editor-form">
+            {{ page_head(tr('nav.module.leveling'), tr('leveling.intro'), 'lv-enabled', tr('leveling.master')) }}
+            {{ tabs('leveling', [('settings', tr('leveling.tab.settings')), ('board', tr('leveling.tab.board'))]) }}
+            {% call tab_panel('leveling', 'settings') %}
+                <div class="section">
+                    <div class="list">
+                        {% call row(tr('leveling.notify'), None, 'lv-mode', depends='lv-enabled') %}<select class="select" id="lv-mode"><option value="here">{{ tr('leveling.notify_here') }}</option><option value="channel">{{ tr('leveling.notify_channel') }}</option><option value="off">{{ tr('leveling.notify_off') }}</option></select>{% endcall %}
+                        <div class="lv-channel-row" id="lv-channel-row" hidden>
+                            {% call row(tr('leveling.channel'), None, 'lv-channel', depends='lv-enabled') %}<select class="select" id="lv-channel" data-search="{{ tr('leveling.channel') }}"><option value="0">{{ tr('common.not_set') }}</option></select>{% endcall %}
+                            <div class="lv-note lv-note--bad" id="lv-channel-error" hidden></div>
+                        </div>
+                    </div>
                 </div>
-            </div>
+                <div class="section">
+                    <h3 class="section-title">{{ tr('leveling.rewards') }}</h3>
+                    <p class="section-hint">{{ tr('leveling.rewards_hint') }}</p>
+                    <p class="note note--warn" id="lv-no-permission" hidden>{{ icon('triangle-alert') }}<span>{{ tr('leveling.warn.no_permission') }}</span></p>
+                    <div class="empty" id="lv-empty" hidden><img src="{{ url_for('static', filename='images/rin/confused-480.webp') }}" alt="" width="96" height="96" loading="lazy"><p>{{ tr('leveling.no_rewards') }}</p></div>
+                    <div class="lv-rewards" id="lv-rewards" data-depends-on="lv-enabled"></div>
+                    <div class="actions"><button type="button" class="btn btn--secondary" id="lv-add">{{ icon('plus') }}{{ tr('leveling.add') }}</button><span class="unit" id="lv-limit" hidden>{{ tr('leveling.max') }}</span></div>
+                </div>
+            {% endcall %}
+            {% call tab_panel('leveling', 'board') %}
+                <div class="lb-list" id="lb-list"></div>
+            {% endcall %}
         </div>
-        <div class="section">
-            <h3 class="section-title">{{ tr('leveling.rewards') }}</h3>
-            <p class="section-hint">{{ tr('leveling.rewards_hint') }}</p>
-            <p class="note note--warn" id="lv-no-permission" hidden>{{ icon('triangle-alert') }}<span>{{ tr('leveling.warn.no_permission') }}</span></p>
-            <div class="empty" id="lv-empty" hidden><img src="{{ url_for('static', filename='images/rin/confused-480.webp') }}" alt="" width="96" height="96" loading="lazy"><p>{{ tr('leveling.no_rewards') }}</p></div>
-            <div class="lv-rewards" id="lv-rewards" data-depends-on="lv-enabled"></div>
-            <div class="actions"><button type="button" class="btn btn--secondary" id="lv-add">{{ icon('plus') }}{{ tr('leveling.add') }}</button><span class="unit" id="lv-limit" hidden>{{ tr('leveling.max') }}</span></div>
-        </div>
-    {% endcall %}
-    {% call tab_panel('leveling', 'board') %}
-        <div class="lb-list" id="lb-list"></div>
-    {% endcall %}
+        {{ preview_pane('leveling') }}
+    </div>
 </section>
 
 <section class="page" id="pg-utility" data-slug="utility" data-group="{{ tr('nav.group.tools') }}" data-title="{{ tr('nav.module.utility') }}">
@@ -397,5 +407,7 @@
 <script src="{{ url_for('static', filename='js/preview-kit.js') }}?v=20261108a"></script>
 <script src="{{ url_for('static', filename='js/previews/giveaway.js') }}?v=20261108a"></script>
 <script src="{{ url_for('static', filename='js/previews/moderation.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/previews/automod.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/previews/leveling.js') }}?v=20261108a"></script>
 <script src="{{ url_for('static', filename='js/message-preview.js') }}?v=20261108c"></script>
 {% endblock %}

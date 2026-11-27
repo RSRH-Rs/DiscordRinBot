@@ -18,6 +18,8 @@ EMBEDS = "rinbot/rincore/embeds.py"
 CASES = "rinbot/rincore/cases.py"
 GIVEAWAY = "rinbot/cogs/giveaway.py"
 MODERATION = "rinbot/cogs/moderation.py"
+LEVELING = "rinbot/cogs/leveling.py"
+AUTOMOD = "rinbot/cogs/automod.py"
 ROUTES = "website/routes.py"
 
 # 键（去掉 preview.bot. 前缀）-> [(源文件, 源码里那个字符串字面量引号之间的内容)]
@@ -50,6 +52,25 @@ SOURCES: dict[str, list[tuple[str, str]]] = {
     "moderation.reason_mute": [(MODERATION, "警告数达到阈值自动禁言 ({count}次警告)")],
     "moderation.reason_kick": [(MODERATION, "警告数达到阈值自动踢出 ({count}次警告)")],
     "moderation.reason_ban": [(MODERATION, "警告数达到阈值自动封禁 ({count}次警告)")],
+    "leveling.notice": [(LEVELING, "🎉 恭喜 **{message.author.mention}**！你升级到了 **Level {new_level}**！✨")],
+    "automod.spam": [(AUTOMOD, "🔇 {message.author.mention} 因刷屏被小凛禁言 {mute_dur // 60} 分钟。")],
+    "automod.repeat": [(AUTOMOD, "⚠️ {message.author.mention} 请不要发送重复消息。")],
+    "automod.badword": [(AUTOMOD, "⚠️ {message.author.mention} 你的消息包含违禁内容，已被小凛删除。")],
+    "automod.link": [(AUTOMOD, "🔗 {message.author.mention} 不允许在此发送链接。")],
+    "automod.caps": [(AUTOMOD, "📢 {message.author.mention} 请不要使用过多大写字母。")],
+    "automod.log_spam": [(AUTOMOD, "自动审核：刷屏")],
+    "automod.log_repeat": [(AUTOMOD, "自动审核：重复消息")],
+    "automod.log_badword": [(AUTOMOD, "自动审核：违禁词")],
+    "automod.log_link": [(AUTOMOD, "自动审核：链接")],
+    "automod.log_caps": [(AUTOMOD, "自动审核：大写")],
+    "automod.field_member": [(AUTOMOD, "成员")],
+    "automod.field_channel": [(AUTOMOD, "频道")],
+    "automod.field_action": [(AUTOMOD, "处理")],
+    "automod.field_action_value": [(AUTOMOD, "禁言 {mute_dur // 60} 分钟")],
+    "automod.field_content": [(AUTOMOD, "内容")],
+    "automod.field_word": [(AUTOMOD, "触发词")],
+    "automod.field_word_value": [(AUTOMOD, "||{word}||")],
+    "automod.field_link": [(AUTOMOD, "链接")],
 }
 
 

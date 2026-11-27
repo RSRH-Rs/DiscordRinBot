@@ -28,12 +28,14 @@
     "moderation.warn": "warning",
     "moderation.mute": "warning",
     "moderation.kick": "error",
-    "moderation.ban": "error"
+    "moderation.ban": "error",
+    "automod": "warning"
   },
   "events": {
     "moderation.warn": "warn",
     "moderation.mute": "mute",
     "moderation.kick": "kick",
-    "moderation.ban": "ban"
+    "moderation.ban": "ban",
+    "automod": "automod"
   }
 }

@@ -114,7 +114,7 @@ test('giveaway: a preset that lost its seconds keeps its round wording', () => {
 
 /* ── Moderation ── */
 const moderation = (over = {}) => run('moderation', {log: null, mute: 3, duration: 600, kick: 0, ban: 0, ...over});
-const botTexts = blocks => chats(blocks).flatMap(c => c.messages).filter(m => m.text).map(m => text(m.text));
+const botTexts = blocks => chats(blocks).flatMap(c => c.messages).filter(m => m.from === 'bot' && m.text).map(m => text(m.text));
 
 test('moderation: outcome follows the shared case table', () => {
     const {outcome} = kit.models.moderation;
@@ -202,4 +202,172 @@ test('moderation: empty thresholds count as zero', () => {
 
 test('moderation: a 90-second mute reads 1 分钟', () => {
     assert.match(botTexts(moderation({duration: 90}))[0], /已自动禁言 1 分钟。$/);
+});
+
+/* ── AutoMod ── */
+const automod = (over = {}) => run('automod', {
+    enabled: true, tab: 'rules', log: null,
+    spam: {on: true, seconds: 5, count: 5, mute: 300}, caps: {on: false}, repeat: {on: false, times: 3},
+    badwords: {on: false, words: []}, links: {on: false, whitelist: []}, ...over,
+});
+const members = blocks => chats(blocks).flatMap(c => c.messages).filter(m => m.from === 'member');
+const AUTO_DELETE = '小凛的提示几秒后会自动删除。';
+
+test('automod: rules tab shows one scene per rule that is on', () => {
+    const blocks = automod();
+    assert.equal(chats(blocks).length, 1);
+    assert.deepEqual(notes(blocks), ['5 秒内 5 条', AUTO_DELETE]);
+    assert.deepEqual(botTexts(blocks), ['🔇 @tiny_reaper 因刷屏被小凛禁言 5 分钟。']);
+    assert.deepEqual(members(blocks).map(m => [m.who, m.deleted]), [['reaper', true]]);
+    assert.ok(chats(blocks)[0].messages[1].text.some(p => p.mention && p.text === '@tiny_reaper'));
+});
+
+test('automod: order on the rules tab is spam, caps, repeat', () => {
+    const blocks = automod({caps: {on: true}, repeat: {on: true, times: 4}});
+    assert.deepEqual(botTexts(blocks), ['🔇 @tiny_reaper 因刷屏被小凛禁言 5 分钟。', '📢 @tiny_reaper 请不要使用过多大写字母。', '⚠️ @tiny_reaper 请不要发送重复消息。']);
+    assert.ok(notes(blocks).includes('连发 4 次'));
+    assert.equal(members(blocks).every(m => m.deleted), true);
+});
+
+test('automod: rules on other tabs stay out of this tab', () => {
+    const blocks = automod({badwords: {on: true, words: ['x']}, links: {on: true, whitelist: []}});
+    assert.equal(chats(blocks).length, 1);
+});
+
+test('automod: words tab uses the first word, and says so when the list is empty', () => {
+    const blocks = automod({tab: 'words', badwords: {on: true, words: ['笨蛋', '坏蛋']}});
+    assert.deepEqual(members(blocks).map(m => m.text), ['笨蛋']);
+    assert.deepEqual(botTexts(blocks), ['⚠️ @tiny_reaper 你的消息包含违禁内容，已被小凛删除。']);
+    const empty = automod({tab: 'words', badwords: {on: true, words: []}});
+    assert.equal(chats(empty).length, 0);
+    assert.deepEqual(notes(empty), ['还没有添加违禁词，这条规则不会触发。']);
+});
+
+test('automod: links tab adds a kept message when the whitelist has a domain', () => {
+    const plainLinks = automod({tab: 'links', links: {on: true, whitelist: []}});
+    assert.deepEqual(botTexts(plainLinks), ['🔗 @tiny_reaper 不允许在此发送链接。']);
+    assert.equal(members(plainLinks).length, 1);
+    const blocks = automod({tab: 'links', links: {on: true, whitelist: ['youtube.com', 'b.com']}});
+    const kept = members(blocks).filter(m => !m.deleted);
+    assert.deepEqual(kept.map(m => [m.who, m.text]), [['sk8', 'https://youtube.com/']]);
+    assert.ok(notes(blocks).includes('白名单里的链接不会被删。'));
+});
+
+test('automod: every rule off on this tab says so', () => {
+    for (const state of [{spam: {on: false, seconds: 5, count: 5, mute: 300}}, {tab: 'words'}, {tab: 'links'}]) {
+        const blocks = automod(state);
+        assert.equal(chats(blocks).length, 0);
+        assert.deepEqual(notes(blocks), ['这一页的规则都没开。']);
+    }
+});
+
+test('automod: master switch off adds a line on top', () => {
+    const blocks = automod({enabled: false});
+    assert.deepEqual(blocks[0], {type: 'note', text: '自动审核的总开关关着，下面的规则现在不会生效。'});
+    assert.equal(chats(blocks).length, 1);
+});
+
+test('automod: a log channel adds the log embed of the first scene', () => {
+    const cells = embed => embed.fields.map(f => [f.name, f.inline]);
+    const links = automod({tab: 'links', log: '审核日志', links: {on: true, whitelist: []}});
+    assert.deepEqual(links.filter(b => b.type === 'channel'), [{type: 'channel', name: '审核日志'}]);
+    const link = embeds(links)[0];
+    assert.equal(link.kind, contract.kinds.automod);
+    assert.equal(link.title, '自动审核：链接');
+    assert.deepEqual(cells(link), [['成员', true], ['频道', true], ['链接', false]]);
+    assert.deepEqual(field(link, '成员').value, [{text: '@tiny_reaper', mention: true}]);
+    assert.equal(field(link, '频道').value[0].mention, true);
+
+    const word = embeds(automod({tab: 'words', log: '审核日志', badwords: {on: true, words: ['笨蛋']}}))[0];
+    assert.equal(word.title, '自动审核：违禁词');
+    assert.deepEqual(field(word, '触发词').value, [{text: '笨蛋', spoiler: true}]);
+
+    const rules = embeds(automod({log: '审核日志', caps: {on: true}, repeat: {on: true, times: 3}}));
+    assert.equal(rules.length, 1);
+    assert.equal(rules[0].title, '自动审核：刷屏');
+    assert.deepEqual(cells(rules[0]), [['成员', true], ['频道', true], ['处理', true]]);
+    assert.equal(text(field(rules[0], '处理').value), '禁言 5 分钟');
+
+    const caps = embeds(automod({log: '审核日志', spam: {on: false}, caps: {on: true}, repeat: {on: true, times: 3}}))[0];
+    assert.equal(caps.title, '自动审核：大写');
+    assert.deepEqual(cells(caps), [['成员', true], ['频道', true], ['内容', false]]);
+    const repeat = embeds(automod({log: '审核日志', spam: {on: false}, repeat: {on: true, times: 3}}))[0];
+    assert.equal(repeat.title, '自动审核：重复消息');
+    assert.deepEqual(cells(repeat), [['成员', true], ['频道', true], ['内容', false]]);
+});
+
+test('automod: no scene means no log entry and no auto-delete line', () => {
+    const blocks = automod({tab: 'words', log: '审核日志'});
+    assert.equal(embeds(blocks).length, 0);
+    assert.equal(notes(blocks).includes(AUTO_DELETE), false);
+});
+
+test('automod: notices always end with the auto-delete line', () => {
+    for (const state of [{}, {tab: 'links', links: {on: true, whitelist: ['a.com']}}, {log: '日志'}])
+        assert.equal(notes(automod(state)).at(-1), AUTO_DELETE);
+});
+
+test('automod: empty numbers fall back', () => {
+    const blocks = automod({spam: {on: true, seconds: NaN, count: 0, mute: NaN}, repeat: {on: true, times: NaN}});
+    assert.equal(everything(blocks).includes('NaN'), false);
+    assert.ok(notes(blocks).includes('5 秒内 5 条'));
+    assert.ok(notes(blocks).includes('连发 3 次'));
+    assert.deepEqual(botTexts(blocks)[0], '🔇 @tiny_reaper 因刷屏被小凛禁言 5 分钟。');
+    assert.match(botTexts(automod({spam: {on: true, seconds: 5, count: 5, mute: 86400}}))[0], /禁言 1440 分钟。$/);
+});
+
+/* ── Leveling ── */
+const leveling = (over = {}) => run('leveling', {enabled: true, tab: 'settings', mode: 'here', channel: null, rewards: [], ...over});
+
+test('leveling: here mode shows the notice in the member channel', () => {
+    const blocks = leveling();
+    assert.deepEqual(blocks[0], {type: 'channel', name: '成员发言的频道', generic: true});
+    assert.deepEqual(botTexts(blocks), ['🎉 恭喜 @sk8_kitty！你升级到了 Level 2！✨']);
+    const parts = chats(blocks)[0].messages[0].text;
+    assert.deepEqual(parts.find(p => p.mention), {text: '@sk8_kitty', bold: true, mention: true});
+    assert.deepEqual(parts.filter(p => p.bold && !p.mention).map(p => p.text), ['Level ', '2']);
+    assert.deepEqual(notes(blocks), []);
+});
+
+test('leveling: channel mode uses the picked channel, or explains when none is picked', () => {
+    const picked = leveling({mode: 'channel', channel: '升级播报'});
+    assert.deepEqual(picked[0], {type: 'channel', name: '升级播报'});
+    assert.equal(chats(picked).length, 1);
+    const missing = leveling({mode: 'channel', channel: null});
+    assert.equal(chats(missing).length, 0);
+    assert.deepEqual(notes(missing), ['还没选频道，升级提示发不出去。']);
+});
+
+test('leveling: off mode shows no message', () => {
+    const blocks = leveling({mode: 'off', channel: '升级播报'});
+    assert.equal(chats(blocks).length, 0);
+    assert.deepEqual(notes(blocks), ['不会发送升级提示。']);
+});
+
+test('leveling: the lowest reward sets the level and adds a note, not a message', () => {
+    const blocks = leveling({rewards: [{level: 10, role: '老朋友'}, {level: 5, role: '常客'}]});
+    assert.deepEqual(botTexts(blocks), ['🎉 恭喜 @sk8_kitty！你升级到了 Level 5！✨']);
+    assert.equal(chats(blocks).flatMap(c => c.messages).length, 1);
+    assert.deepEqual(notes(blocks), ['升到 5 级会直接获得 @常客，不另发消息。']);
+});
+
+test('leveling: rewards are still explained when no notice is sent', () => {
+    assert.deepEqual(notes(leveling({mode: 'off', rewards: [{level: 3, role: '常客'}]})), ['不会发送升级提示。', '升到 3 级会直接获得 @常客，不另发消息。']);
+});
+
+test('leveling: rows without a role or level are ignored', () => {
+    const blocks = leveling({rewards: [{level: 3, role: null}, {level: NaN, role: '常客'}, {level: 0, role: '常客'}, {level: 8, role: '老朋友'}]});
+    assert.deepEqual(botTexts(blocks), ['🎉 恭喜 @sk8_kitty！你升级到了 Level 8！✨']);
+    assert.deepEqual(notes(blocks), ['升到 8 级会直接获得 @老朋友，不另发消息。']);
+    assert.deepEqual(botTexts(leveling({rewards: [{level: 3, role: null}]})), ['🎉 恭喜 @sk8_kitty！你升级到了 Level 2！✨']);
+});
+
+test('leveling: board tab hides the preview', () => {
+    assert.equal(run('leveling', {enabled: true, tab: 'board', mode: 'here', channel: null, rewards: []}), null);
+});
+
+test('leveling: master switch off adds a line on top', () => {
+    const blocks = leveling({enabled: false});
+    assert.deepEqual(blocks[0], {type: 'note', text: '等级系统的总开关关着，现在不会发送升级提示。'});
+    assert.equal(chats(blocks).length, 1);
 });

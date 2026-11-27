@@ -300,6 +300,29 @@
         "reason_mute": "警告数达到阈值自动禁言 ({n}次警告)",
         "reason_kick": "警告数达到阈值自动踢出 ({n}次警告)",
         "reason_ban": "警告数达到阈值自动封禁 ({n}次警告)"
+      },
+      "leveling": {
+        "notice": "🎉 恭喜 **{member}**！你升级到了 **Level {level}**！✨"
+      },
+      "automod": {
+        "spam": "🔇 {member} 因刷屏被小凛禁言 {minutes} 分钟。",
+        "repeat": "⚠️ {member} 请不要发送重复消息。",
+        "badword": "⚠️ {member} 你的消息包含违禁内容，已被小凛删除。",
+        "link": "🔗 {member} 不允许在此发送链接。",
+        "caps": "📢 {member} 请不要使用过多大写字母。",
+        "log_spam": "自动审核：刷屏",
+        "log_repeat": "自动审核：重复消息",
+        "log_badword": "自动审核：违禁词",
+        "log_link": "自动审核：链接",
+        "log_caps": "自动审核：大写",
+        "field_member": "成员",
+        "field_channel": "频道",
+        "field_action": "处理",
+        "field_action_value": "禁言 {minutes} 分钟",
+        "field_content": "内容",
+        "field_word": "触发词",
+        "field_word_value": "||{word}||",
+        "field_link": "链接"
       }
     },
     "note": {
@@ -315,6 +338,25 @@
         "unreachable_kick": "按现在的次数，自动踢出不会发生：封禁会先轮到。",
         "no_auto": "没有设置自动处理，只记录警告。",
         "no_log": "没有设置日志频道，处罚不会发到频道里。"
+      },
+      "automod": {
+        "disabled": "自动审核的总开关关着，下面的规则现在不会生效。",
+        "spam_caption": "{seconds} 秒内 {count} 条",
+        "caps_caption": "大写字母太多",
+        "repeat_caption": "连发 {times} 次",
+        "badword_caption": "消息里有违禁词",
+        "link_caption": "消息里有链接",
+        "no_words": "还没有添加违禁词，这条规则不会触发。",
+        "none_on": "这一页的规则都没开。",
+        "whitelist": "白名单里的链接不会被删。",
+        "auto_delete": "小凛的提示几秒后会自动删除。"
+      },
+      "leveling": {
+        "here": "成员发言的频道",
+        "off": "不会发送升级提示。",
+        "no_channel": "还没选频道，升级提示发不出去。",
+        "reward": "升到 {level} 级会直接获得 @{role}，不另发消息。",
+        "disabled": "等级系统的总开关关着，现在不会发送升级提示。"
       }
     },
     "sample": {
@@ -325,6 +367,13 @@
       },
       "moderation": {
         "reason": "刷屏"
+      },
+      "automod": {
+        "spam": "在吗在吗在吗",
+        "caps": "WHY IS NOBODY ONLINE",
+        "repeat": "有人一起打游戏吗",
+        "link": "快来领 {url}",
+        "channel": "聊天"
       }
     }
   },
