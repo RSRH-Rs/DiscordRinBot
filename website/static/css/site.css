@@ -170,7 +170,10 @@ body {
     font-family: var(--font); font-size: 16px; line-height: 1.7;
     background: var(--bg); color: var(--text);
     -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    /* 内容不满一屏时（404、报错页）页脚沉到窗口底部，不悬在半空 */
+    min-height: 100dvh; display: flex; flex-direction: column;
 }
+main { flex: 1 0 auto; }
 a { color: inherit; }
 img { display: block; max-width: 100%; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -179,7 +182,7 @@ img { display: block; max-width: 100%; }
 /* ── 按钮 ── */
 .btn {
     display: inline-flex; align-items: center; gap: 8px;
-    font: inherit; font-weight: 600; font-size: 16px; line-height: 1.2;
+    font: inherit; font-weight: 600; font-size: 16px; line-height: 20px;  /* 14 + 20 + 14 = 48px 高 */
     text-decoration: none; border-radius: 10px; padding: 14px 24px;
     background: var(--accent); color: var(--on-accent); border: 0; cursor: pointer;
     box-shadow: 0 8px 18px -10px var(--accent-shadow);
@@ -229,7 +232,7 @@ html[data-lang="zh"] .doc p { max-width: 34em; }
 }
 .nav-link:hover { color: var(--text); background: var(--hover); }
 .nav-link[aria-current="page"] { color: var(--text); }
-.nav .btn { padding: 9px 16px; font-size: 15px; border-radius: 8px; }
+.nav .btn { padding: 8px 16px; font-size: 15px; border-radius: 8px; }
 .short { display: none; }
 section[id] { scroll-margin-top: 72px; }
 
