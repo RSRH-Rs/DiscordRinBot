@@ -383,6 +383,7 @@
         "repeat_caption": "连发 {times} 次",
         "badword_caption": "消息里有违禁词",
         "link_caption": "消息里有链接",
+        "bad_number": "有数字没填或是 0。照这样保存，这条规则会失常，请先填好。",
         "no_words": "还没有添加违禁词，这条规则不会触发。",
         "none_on": "这一页的规则都没开。",
         "whitelist": "白名单里的链接不会被删。",

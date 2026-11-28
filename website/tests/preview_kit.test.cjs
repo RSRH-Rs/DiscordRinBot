@@ -134,6 +134,25 @@ test('paint draws messages, embeds and notes with textContent only', () => {
     assert.equal(all.filter(n => n.tag === 'img').every(n => n.alt === ''), true);
 });
 
+// The column is 320px wide: a side-by-side field with a long value would break mid-word, so it takes the row.
+test('a long value gives an inline field the whole row', () => {
+    const {kit} = load();
+    const target = fakeNode();
+    const value = text => [{text}];
+    kit.paint(target, [{type: 'chat', messages: [{from: 'bot', embeds: [{kind: 'info', fields: [
+        {name: '成员', value: [{text: '@tiny_reaper', mention: true}, {text: '（123456789012345678）'}], inline: true},
+        {name: '管理员', value: value('@rainy_ame'), inline: true},
+        {name: '结束时间', value: value('1天后（2026年11月28日 15:52）'), inline: true},
+        {name: '中奖人数', value: value('2 人'), inline: true},
+        {name: '短', value: value('a'.repeat(16)), inline: true},
+    ]}]}]}]);
+    const fields = flat(target).filter(n => n.className.startsWith('preview-field') && n.children.length === 2 && n.children[0].className === 'preview-field-name');
+    assert.deepEqual(fields.map(n => [n.children[0].textContent, n.className]), [
+        ['成员', 'preview-field preview-field--wide'], ['管理员', 'preview-field'], ['结束时间', 'preview-field preview-field--wide'],
+        ['中奖人数', 'preview-field'], ['短', 'preview-field'],
+    ]);
+});
+
 test('typing, tag changes, tab switches and page shows refresh that page only', () => {
     const root = fakeNode(), tags = fakeNode(), observed = [];
     const nodes = {'pg-a': root, 'a-tags': tags, 'a-preview': fakeNode(), 'a-preview-content': fakeNode()};
@@ -155,6 +174,25 @@ test('typing, tag changes, tab switches and page shows refresh that page only', 
     handlers['console:page'][0]({detail: {slug: 'a'}});
     handlers['console:tab'][0]({detail: {slug: 'other', tab: 'x'}});
     assert.equal(runs, 5);
+});
+
+// "Discard changes" puts values back without input events; the draft system announces it instead.
+test('a draft change redraws the page on screen', () => {
+    const nodes = {'a-preview': fakeNode(), 'a-preview-content': fakeNode(), 'b-preview': fakeNode(), 'b-preview-content': fakeNode()};
+    const handlers = {};
+    let active = {dataset: {slug: 'a'}};
+    const document = {addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); }, getElementById: id => nodes[id] || null, createElement: fakeNode,
+        querySelector: selector => selector === '.page.is-active' ? active : null};
+    const ctx = vm.createContext({document, console: {error() {}}, MutationObserver: class { observe() {} }});
+    ctx.window = ctx;
+    vm.runInContext(source, ctx);
+    const runs = {a: 0, b: 0};
+    for (const slug of ['a', 'b']) ctx.PreviewKit.register(slug, {read: () => ({}), model: () => { runs[slug]++; return []; }});
+    handlers['dashboard:drafts-changed'][0]();
+    assert.deepEqual(runs, {a: 1, b: 0});
+    active = null;
+    assert.doesNotThrow(() => handlers['dashboard:drafts-changed'][0]());
+    assert.deepEqual(runs, {a: 1, b: 0});
 });
 
 test('kit source has no innerHTML and no fetch', () => {

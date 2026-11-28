@@ -307,12 +307,19 @@ test('automod: notices always end with the auto-delete line', () => {
         assert.equal(notes(automod(state)).at(-1), AUTO_DELETE);
 });
 
-test('automod: empty numbers fall back', () => {
+// Saving an emptied number stores 0, so the preview shows 0 and says so instead of quietly showing the default.
+test('automod: an empty or zero number is shown as it is, with a warning', () => {
+    const BAD = '有数字没填或是 0。照这样保存，这条规则会失常，请先填好。';
+    const warned = blocks => blocks.filter(b => b.type === 'note' && b.tone === 'warn').map(b => b.text);
     const blocks = automod({spam: {on: true, seconds: NaN, count: 0, mute: NaN}, repeat: {on: true, times: NaN}});
     assert.equal(everything(blocks).includes('NaN'), false);
-    assert.ok(notes(blocks).includes('5 秒内 5 条'));
-    assert.ok(notes(blocks).includes('连发 3 次'));
-    assert.deepEqual(botTexts(blocks)[0], '🔇 @tiny_reaper 因刷屏被小凛禁言 5 分钟。');
+    assert.ok(notes(blocks).includes('0 秒内 0 条'));
+    assert.ok(notes(blocks).includes('连发 0 次'));
+    assert.deepEqual(warned(blocks), [BAD, BAD]);
+    assert.equal(botTexts(blocks)[0], '🔇 @tiny_reaper 因刷屏被小凛禁言 0 分钟。');
+    assert.deepEqual(warned(automod({spam: {on: true, seconds: 5, count: 0, mute: 300}})), [BAD]);
+    assert.deepEqual(warned(automod({repeat: {on: true, times: 3}})), []);
+    assert.deepEqual(warned(automod({spam: {on: false, seconds: 0, count: 0, mute: 0}})), []);
     assert.match(botTexts(automod({spam: {on: true, seconds: 5, count: 5, mute: 86400}}))[0], /禁言 1440 分钟。$/);
 });
 
@@ -466,4 +473,29 @@ test('serverlog: no channel, switch off, nothing checked each explain themselves
     assert.deepEqual(serverlog({enabled: false})[0], {type: 'note', text: '总开关关着，现在不会发送日志。'});
     assert.deepEqual(notes(serverlog({kinds: []})), ['一项都没勾，不会发送日志。']);
     assert.equal(chats(serverlog({kinds: []})).length, 0);
+});
+
+/* ── Review findings ── */
+// The kept-link example must be a link the bot would really keep: same normalising as rincore.textmatch.is_whitelisted.
+test('automod: the kept link is one the bot would keep', () => {
+    const kept = whitelist => members(automod({tab: 'links', links: {on: true, whitelist}})).filter(m => !m.deleted).map(m => m.text);
+    assert.deepEqual(kept(['https://youtube.com']), []);
+    assert.deepEqual(kept(['*.example.com']), ['https://example.com/']);
+    assert.deepEqual(kept(['not a domain', 'B.com.', 'c.com']), ['https://b.com/']);
+    const none = automod({tab: 'links', links: {on: true, whitelist: ['https://youtube.com']}});
+    assert.equal(notes(none).includes('白名单里的链接不会被删。'), false);
+});
+
+test('moderation: thresholds beyond the usual range still add up', () => {
+    const ladder = limits => JSON.parse(JSON.stringify(kit.models.moderation.ladder(limits)));
+    assert.deepEqual(ladder({mute: 150, kick: 0, ban: 0}), {steps: [{n: 150, outcome: 'mute'}], repeatMute: true, unreachable: []});
+    assert.deepEqual(ladder({mute: 60, kick: 120, ban: 0}), {steps: [{n: 60, outcome: 'mute'}, {n: 120, outcome: 'kick'}], repeatMute: false, unreachable: []});
+    assert.deepEqual(ladder({mute: 300, kick: 200, ban: 1000}), {steps: [{n: 200, outcome: 'kick'}, {n: 1000, outcome: 'ban'}], repeatMute: false, unreachable: ['mute']});
+    const said = notes(moderation({mute: 150}));
+    assert.deepEqual(said, ['第 150 次警告', '之后每满 150 次再禁言一次。', '没有设置日志频道，处罚不会发到频道里。']);
+});
+
+test('moderation: the repeat note sits under the mute it talks about', () => {
+    const blocks = moderation({mute: 2, ban: 7});
+    assert.deepEqual(blocks.slice(0, 5).map(b => b.type === 'note' ? b.text : b.type), ['第 2 次警告', 'chat', '之后每满 2 次再禁言一次。', '第 7 次警告', 'chat']);
 });

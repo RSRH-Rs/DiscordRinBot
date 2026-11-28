@@ -12,19 +12,17 @@
         if (mute > 0 && n >= mute && n % mute === 0) return 'mute';
         return null;
     }
-    // The first warning count at which each outcome happens. Thresholds stop at 50, so 100 covers a repeat mute too.
+    // The first warning count at which each outcome happens. An outcome that happens at all first happens at its own
+    // threshold: a ban or kick set at or below it would already have taken that count, and every later one.
     function ladder(limits) {
-        const steps = [], seen = new Set();
-        for (let n = 1; n <= 100; n++) {
-            const result = outcome(n, limits);
-            if (result && !seen.has(result)) { seen.add(result); steps.push({n, outcome: result}); }
-        }
+        const at = {mute: whole(limits.mute), kick: whole(limits.kick), ban: whole(limits.ban)};
+        const reached = kind => at[kind] > 0 && outcome(at[kind], limits) === kind;
+        const steps = ['mute', 'kick', 'ban'].filter(reached).map(kind => ({n: at[kind], outcome: kind})).sort((a, b) => a.n - b.n);
         if (!steps.length) steps.push({n: 1, outcome: null});
-        const mute = whole(limits.mute);
         return {
             steps,
-            repeatMute: mute > 0 && outcome(mute, limits) === 'mute' && outcome(2 * mute, limits) === 'mute',
-            unreachable: ['mute', 'kick'].filter(kind => whole(limits[kind]) > 0 && !seen.has(kind)),
+            repeatMute: reached('mute') && outcome(2 * at.mute, limits) === 'mute',
+            unreachable: ['mute', 'kick'].filter(kind => at[kind] > 0 && !reached(kind)),
         };
     }
 
@@ -40,8 +38,8 @@
             const reply = kit.segments(bot('warned'), {member: target, n: step.n, case: 12, reason});
             if (step.outcome) reply.push({text: '\n'}, ...kit.segments(bot('auto_' + step.outcome), {member: pinged, n: step.n, minutes}));
             blocks.push(note('at', {n: step.n}), {type: 'chat', messages: [{from: 'bot', text: reply}]});
+            if (step.outcome === 'mute' && repeatMute) blocks.push(note('repeat', {n: step.n}));
         }
-        if (repeatMute) blocks.push(note('repeat', {n: whole(state.mute)}));
         for (const kind of unreachable) blocks.push(note('unreachable_' + kind, {}, 'warn'));
         if (!steps[0].outcome) blocks.push(note('no_auto'));
         if (!state.log) { blocks.push(note('no_log')); return blocks; }

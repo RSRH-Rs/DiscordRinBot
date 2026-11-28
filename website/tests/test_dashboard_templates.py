@@ -424,6 +424,15 @@ class DashboardTemplateTests(unittest.TestCase):
         self.assertIn('.editor:has(> .message-preview + .editor-form) > .message-preview { grid-column: 2; grid-row: 1 / span 2; }',wide)
         self.assertIn('.editor > .message-preview + .editor-form { grid-column: 1; grid-row: 2; }',wide)
 
+    def test_preview_text_outside_the_block_wraps(self):
+        css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
+        for name in ['note','channel']:
+            self.assertIn('overflow-wrap: anywhere',re.search(r'\n\.preview-'+name+r'\s*\{([^}]*)\}',css).group(1),name)
+
+    def test_records_keep_one_gap_from_the_settings(self):
+        css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
+        self.assertIn('.editor-form:has(+ .message-preview + .editor-form) > .section:last-child { margin-bottom: 0; }',css)
+
     def test_preview_pane_macro_keeps_the_old_markup(self):
         html,_=self.render('server.html')
         for slug in ['welcome','roles']:

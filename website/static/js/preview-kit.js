@@ -13,6 +13,7 @@ window.PreviewKit = (() => {
     };
     const BOT_AVATAR = '/static/images/rin/bot-avatar.png';
     const MARKS = {'**': 'bold', '`': 'code', '||': 'spoiler'};
+    const ROW_FIELD = 16;  // characters a half-width field holds on one line
 
     const mention = text => ({mention: String(text)});
     const plain = parts => (parts || []).map(part => part.text).join('');
@@ -78,7 +79,9 @@ window.PreviewKit = (() => {
         if (data.fields?.length) {
             const grid = node('div', 'preview-fields');
             for (const field of data.fields) {
-                const cell = node('div', 'preview-field' + (field.inline ? '' : ' preview-field--wide'));
+                // The column is narrow: a side-by-side field with a long value would break mid-word, so it takes the row.
+                const wide = !field.inline || plain(field.value).length > ROW_FIELD;
+                const cell = node('div', 'preview-field' + (wide ? ' preview-field--wide' : ''));
                 cell.append(node('div', 'preview-field-name', field.name), rich(node('div', 'preview-field-value'), field.value));
                 grid.append(cell);
             }
@@ -139,6 +142,11 @@ window.PreviewKit = (() => {
         refreshAll();
     });
     for (const type of ['console:tab', 'console:page']) document.addEventListener(type, event => refresh(event.detail.slug));
+    // "Discard changes" puts values back without input events; the draft system announces every change, so follow it.
+    document.addEventListener('dashboard:drafts-changed', () => {
+        const slug = document.querySelector('.page.is-active')?.dataset.slug;
+        if (slug) refresh(slug);
+    });
 
     return {segments, mention, plain, people, picked, number, checked, tab, register, models, paint, refresh, refreshAll};
 })();
