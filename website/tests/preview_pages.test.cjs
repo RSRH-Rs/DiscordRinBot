@@ -9,7 +9,7 @@ const flatten = (node, prefix = '') => Object.entries(node).reduce((out, [k, v])
     Object.assign(out, typeof v === 'object' ? flatten(v, prefix + k + '.') : {[prefix + k]: v}), {});
 const strings = flatten(JSON.parse(fs.readFileSync(path.join(__dirname, '../i18n/zh.json'), 'utf8')));
 const contract = JSON.parse(fs.readFileSync(path.join(__dirname, '../../tests/preview_contract.json'), 'utf8'));
-const t = (key, vars = {}) => Object.entries(vars).reduce((s, [a, b]) => s.replaceAll('{' + a + '}', b), strings[key] ?? key);
+const t = (key, vars = {}) => (strings[key] ?? key).replace(/\{(\w+)\}/g, (whole, name) => (name in vars ? String(vars[name]) : whole));
 const FILES = ['giveaway', 'moderation', 'automod', 'leveling', 'logs'].filter(name => fs.existsSync(path.join(__dirname, '../static/js/previews', name + '.js')));
 
 const ctx = vm.createContext({document: {addEventListener() {}, getElementById: () => null, querySelector: () => null}, console, Intl, Date, MutationObserver: class { observe() {} }});
@@ -87,8 +87,16 @@ test('giveaway: missing or past end shows a dash and a note', () => {
     }
 });
 
-test('giveaway: an empty winner count reads as one', () => {
-    for (const winners of [0, NaN, -3]) assert.equal(text(field(embeds(giveaway({winners}))[0], '中奖人数').value), '1 人');
+// Creating a giveaway is refused outside 1 to 20 winners, so the preview shows the number as typed and says so.
+test('giveaway: a winner count the site would refuse is shown with a warning', () => {
+    const BAD = '中奖人数要在 1 到 20 之间，照这样建不了抽奖。';
+    const warned = blocks => blocks.filter(b => b.type === 'note' && b.tone === 'warn').map(b => b.text);
+    for (const [winners, shown] of [[0, '0 人'], [NaN, '0 人'], [-3, '0 人'], [25, '25 人']]) {
+        const blocks = giveaway({winners});
+        assert.equal(text(field(embeds(blocks)[0], '中奖人数').value), shown);
+        assert.deepEqual(warned(blocks), [BAD]);
+    }
+    for (const winners of [1, 20]) assert.deepEqual(warned(giveaway({winners})), []);
 });
 
 test('giveaway: no known host leaves the field out, as the bot does', () => {
@@ -442,7 +450,7 @@ test('serverlog: each entry is drawn with all its fixed parts', () => {
     assert.deepEqual(cells(message), [['作者', '@tiny_reaper', true], ['频道', '#聊天', true]]);
     assert.equal(message.footer, '作者 ID: 123456789012345678');
     assert.equal(text(member.description), '@sk8_kitty 加入了服务器');
-    assert.deepEqual(cells(member), [['账号创建于', '2 年前', true], ['当前成员数', '128', true]]);
+    assert.deepEqual(cells(member), [['账号创建于', '2年前', true], ['当前成员数', '128', true]]);
     assert.equal(member.footer, '用户 ID: 123456789012345678');
     assert.equal(nick.description, undefined);
     assert.deepEqual(cells(nick), [['成员', '@sk8_kitty', false], ['之前', 'sk8', true], ['之后', '滑板猫', true]]);

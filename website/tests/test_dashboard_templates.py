@@ -33,11 +33,11 @@ RECORD_PAGES=[('giveaway','gw-create-btn','gw-list'),('moderation','mod-bt','mod
 
 
 class DashboardTemplateTests(unittest.TestCase):
-    def render(self, name):
+    def render(self, name, user=None):
         env=Environment(loader=FileSystemLoader(ROOT/'templates'),autoescape=True)
         env.globals.update(url_for=lambda endpoint,filename:'/static/'+filename,tr=i18n.tr,console_strings=i18n.console_strings,console_invite_url=site_data.console_invite_url)
         guild=dict(id='123',name='小凛 <img src=x>',icon_url=None,bot_joined=True)
-        html=env.get_template(name).render(guild=guild,guilds=[dict(guild,id='456',bot_joined=False),guild],user=dict(name='测试',avatar_url='/avatar.png'),is_owner=True)
+        html=env.get_template(name).render(guild=guild,guilds=[dict(guild,id='456',bot_joined=False),guild],user=user or dict(name='测试',avatar_url='/avatar.png'),is_owner=True)
         parser=Parser();parser.feed(html)
         return html,parser
     def test_settings_groups_preserve_all_independent_drafts(self):
@@ -432,6 +432,21 @@ class DashboardTemplateTests(unittest.TestCase):
     def test_records_keep_one_gap_from_the_settings(self):
         css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
         self.assertIn('.editor-form:has(+ .message-preview + .editor-form) > .section:last-child { margin-bottom: 0; }',css)
+
+    def test_body_carries_the_name_discord_shows_for_a_mention(self):
+        from types import SimpleNamespace
+        html,_=self.render('server.html')
+        self.assertIn('data-user-display="测试"',html)
+        named=SimpleNamespace(name='jack',avatar_url='/a.png',_payload={'username':'jack','global_name':'杰克 <b>'})
+        html,_=self.render('server.html',user=named)
+        self.assertIn('data-user-display="杰克 &lt;b&gt;"',html)
+        plain=SimpleNamespace(name='jack',avatar_url='/a.png',_payload={'username':'jack','global_name':None})
+        html,_=self.render('server.html',user=plain)
+        self.assertIn('data-user-display="jack"',html)
+
+    def test_spoiler_shows_on_hover(self):
+        css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
+        self.assertRegex(css,r'\.preview-spoiler:hover\s*\{[^}]*color:\s*inherit')
 
     def test_preview_pane_macro_keeps_the_old_markup(self):
         html,_=self.render('server.html')

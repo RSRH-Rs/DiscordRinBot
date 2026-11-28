@@ -5,6 +5,7 @@ window.PreviewKit = (() => {
     const el = id => document.getElementById(id);
     const tr = (key, vars) => window.Console?.tr ? window.Console.tr(key, vars) : key;
     const pages = {}, models = {};
+    const loaded = new Set();  // pages whose settings the console has read
     const demo = name => '/static/images/demo/avatar-' + name + '.webp';
     const people = {
         reaper: {name: 'tiny_reaper', avatar: demo('reaper')},
@@ -66,6 +67,7 @@ window.PreviewKit = (() => {
     }
     function rich(parent, parts) {
         for (const part of parts || []) {
+            if (part.spoiler) parent.append(node('span', 'sr-only', tr('preview.note.spoiler')));
             const cls = [part.mention && 'preview-mention', part.code && 'preview-code', part.spoiler && 'preview-spoiler'].filter(Boolean).join(' ');
             parent.append(node(part.bold ? 'strong' : 'span', cls, part.text));
         }
@@ -121,6 +123,9 @@ window.PreviewKit = (() => {
     function refresh(slug) {
         const page = pages[slug], pane = el(slug + '-preview'), target = el(slug + '-preview-content');
         if (!page || !pane || !target) return;
+        // In the console the form holds template defaults until the page has loaded (and stays that way if loading fails);
+        // drawing those would pass them off as the server's settings.
+        if (window.Console && !loaded.has(slug)) { pane.hidden = true; return; }
         try {
             const blocks = page.model(page.read(), tr);
             pane.hidden = blocks === null;
@@ -142,6 +147,7 @@ window.PreviewKit = (() => {
         refreshAll();
     });
     for (const type of ['console:tab', 'console:page']) document.addEventListener(type, event => refresh(event.detail.slug));
+    document.addEventListener('console:loaded', event => { loaded.add(event.detail.slug); refresh(event.detail.slug); });
     // "Discard changes" puts values back without input events; the draft system announces every change, so follow it.
     document.addEventListener('dashboard:drafts-changed', () => {
         const slug = document.querySelector('.page.is-active')?.dataset.slug;

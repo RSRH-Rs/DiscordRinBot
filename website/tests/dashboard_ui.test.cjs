@@ -340,3 +340,11 @@ test('opening the drawer focuses the server switcher', () => {
     assert.ok(classes.has('is-drawer-open'));
     assert.deepEqual(focused, ['switcher']);
 });
+
+// Names typed by people (roles, channels) go into strings as written: no $-patterns, no second substitution.
+test('tr puts values in as written, including $ and braces', () => {
+    const ui = fixture().ui;
+    assert.equal(ui.tr('preview.note.leveling.reward', {level: 5, role: '$$VIP$&'}), '升到 5 级会直接获得 @$$VIP$&，不另发消息。');
+    assert.equal(ui.tr('preview.note.leveling.reward', {level: '{role}', role: 'x'}), '升到 {role} 级会直接获得 @x，不另发消息。');
+    assert.equal(ui.tr('preview.note.moderation.at', {}), '第 {n} 次警告');
+});

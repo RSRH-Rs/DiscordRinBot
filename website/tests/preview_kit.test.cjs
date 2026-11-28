@@ -199,3 +199,52 @@ test('kit source has no innerHTML and no fetch', () => {
     assert.equal(source.includes('innerHTML'), false);
     assert.equal(source.includes('fetch('), false);
 });
+
+/* ── Review follow-ups ── */
+test('a spoiler is announced to screen readers before its hidden text', () => {
+    const {kit} = load();
+    const target = fakeNode();
+    kit.paint(target, [{type: 'chat', messages: [{from: 'bot', embeds: [{kind: 'warning', fields: [
+        {name: '触发词', value: kit.segments('||{word}||', {word: '笨蛋'}), inline: true},
+    ]}]}]}]);
+    const value = flat(target).find(n => n.className === 'preview-field-value');
+    assert.deepEqual(value.children.map(n => [n.className, n.textContent]), [['sr-only', 'preview.note.spoiler'], ['preview-spoiler', '笨蛋']]);
+});
+
+// With the console present, a page's preview waits until its settings have been read: defaults are not the server's settings.
+test('a preview stays hidden until its page has loaded', () => {
+    const nodes = {'a-preview': fakeNode(), 'a-preview-content': fakeNode(), 'b-preview': fakeNode(), 'b-preview-content': fakeNode()};
+    const handlers = {};
+    const document = {addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); }, getElementById: id => nodes[id] || null, createElement: fakeNode, querySelector: () => null};
+    const ctx = vm.createContext({document, console: {error() {}}, MutationObserver: class { observe() {} }, Console: {tr: key => key}});
+    ctx.window = ctx;
+    vm.runInContext(source, ctx);
+    for (const slug of ['a', 'b']) ctx.PreviewKit.register(slug, {read: () => ({}), model: () => [{type: 'note', text: slug}]});
+    handlers.DOMContentLoaded.forEach(fn => fn());
+    ctx.PreviewKit.refresh('a');
+    assert.equal(nodes['a-preview'].hidden, true);
+    assert.deepEqual(nodes['a-preview-content'].children, []);
+    handlers['console:loaded'][0]({detail: {slug: 'a'}});
+    assert.equal(nodes['a-preview'].hidden, false);
+    assert.deepEqual(texts(nodes['a-preview-content']), ['a']);
+    assert.equal(nodes['b-preview'].hidden, true);
+    ctx.PreviewKit.refreshAll();
+    assert.deepEqual(nodes['b-preview-content'].children, []);
+});
+
+test('typing on the welcome page leaves the other previews alone', () => {
+    const made = {}, handlers = {};
+    const node = id => (made[id] ||= Object.assign(fakeNode(), {id, value: '', checked: false, dataset: {}, querySelector: () => fakeNode(), querySelectorAll: () => [], after() {}, focus() {}}));
+    let all = 0;
+    const document = {addEventListener: (type, fn) => { (handlers[type] ||= []).push(fn); }, getElementById: node, createElement: fakeNode, querySelectorAll: () => [], body: {dataset: {currentGuild: '茶话会'}}};
+    const ctx = vm.createContext({document, MutationObserver: class { observe() {} }, PreviewKit: {refreshAll() { all++; }}, Event: class {}, Console: {}, DashboardUI: {}});
+    ctx.window = ctx;
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '../static/js/message-preview.js'), 'utf8'), ctx);
+    handlers.DOMContentLoaded.forEach(fn => fn());
+    const before = all;
+    made['pg-welcome'].listeners.input.forEach(fn => fn());
+    made['pg-roles'].listeners.change.forEach(fn => fn());
+    assert.equal(all, before);
+    ctx.DashboardPreview.refresh();
+    assert.equal(all, before + 1);
+});

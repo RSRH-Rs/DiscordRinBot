@@ -366,3 +366,20 @@ test('selectTab announces the tab it settled on', () => {
     Console.selectTab('music', null);
     assert.deepEqual(sent.map(e => [e.type, e.detail.slug, e.detail.tab]), [['console:tab', 'automod', 'words'], ['console:tab', 'automod', 'rules']]);
 });
+
+// A page's preview waits for this before it draws, so it never shows the template defaults as if they were the settings.
+test('a module that finished loading is announced once', async () => {
+    const sent = [];
+    const root = {querySelectorAll: () => []};
+    const document = {addEventListener() {}, dispatchEvent: event => sent.push(event), querySelectorAll: () => [], getElementById: id => id === 'pg-x' ? root : null};
+    let fail = true;
+    const {Console} = core({extra: {document, DashboardUI: {tr: key => key, onSave() {}, onReset() {}, dirty: () => false,
+        loading: async (_root, action) => { try { await action(); } catch {} }}}});
+    Console.module({slug: 'x', load: async () => { if (fail) throw new Error('offline'); }});
+    await Console.load('x');
+    assert.deepEqual(sent.filter(e => e.type === 'console:loaded'), []);
+    fail = false;
+    await Console.load('x');
+    await Console.load('x');
+    assert.deepEqual(sent.filter(e => e.type === 'console:loaded').map(e => e.detail.slug), ['x']);
+});

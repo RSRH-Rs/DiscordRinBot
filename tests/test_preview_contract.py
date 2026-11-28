@@ -206,3 +206,90 @@ def test_threshold_order_in_source():
     positions = [body.index(check) for check in checks]
     assert positions == sorted(positions)
     assert body.count("return f\"") == 3
+
+
+# 上面只核对措辞。下面核对每条消息的“形状”：用的是哪种事件颜色、字段的先后、哪个字段不并排、页脚。
+# 每项是 (源文件, 文件里只出现一次的定位句, 定位句前后必须按这个顺序出现的片段)。
+# 预览那边的形状由 website/tests/preview_pages.test.cjs 逐条断言；两边照的是同一份机器人源码。
+SHAPES = [
+    ("moderation case", MODERATION, "def _case_embed", [
+        """("成员", f"<@{case['user_id']}>（{case['user_id']}）"),""",
+        """("管理员", f"<@{case['mod_id']}>"),""",
+        """("时长", case["duration"]),""",
+        """("原因", case["reason"], False),""",
+        """EVENT_KINDS.get(case["action"], "log"),""",
+    ]),
+    ("automod spam", AUTOMOD, '"自动审核：刷屏"', [
+        'event_kind("automod"),', '"自动审核：刷屏"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
+        '("处理", f"禁言 {mute_dur // 60} 分钟"),',
+    ]),
+    ("automod repeat", AUTOMOD, '"自动审核：重复消息"', [
+        'event_kind("automod"),', '"自动审核：重复消息"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
+        '("内容", content[:100], False),',
+    ]),
+    ("automod badword", AUTOMOD, '"自动审核：违禁词"', [
+        'event_kind("automod"),', '"自动审核：违禁词"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
+        '("触发词", f"||{word}||"),',
+    ]),
+    ("automod link", AUTOMOD, '"自动审核：链接"', [
+        'event_kind("automod"),', '"自动审核：链接"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
+        '("链接", url[:100], False),',
+    ]),
+    ("automod caps", AUTOMOD, '"自动审核：大写"', [
+        'event_kind("automod"),', '"自动审核：大写"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
+        '("内容", text[:100], False),',
+    ]),
+    ("botlog entry", BOTLOG, 'author=f"系统日志 · {label}"', [
+        "fields=[(k, v) for k, v in fields.items()],", 'author=f"系统日志 · {label}"', 'footer=f"Guild ID: {guild_id}",',
+    ]),
+    ("botlog error", BOTLOG, 'f"指令执行失败: /{cmd}"', [
+        'f"指令执行失败: /{cmd}"', '"用户": ctx.author.mention,', '"频道": getattr(ctx.channel, "mention", "私信"),',
+    ]),
+    ("site config entry", ROUTES, 'footer=f"网页控制台 · Guild ID: {guild_id}"', [
+        'fields=[("操作者", actor)] + list(fields.items()),', 'author=f"系统日志 · {label}"', 'footer=f"网页控制台 · Guild ID: {guild_id}"',
+    ]),
+    ("site giveaway button", ROUTES, '"label": "🎉 参加抽奖!"', ['"style": 1,', '"label": "🎉 参加抽奖!"']),
+    ("serverlog message", SERVERLOG, '"消息被删除"', [
+        'fields = [("作者", message.author.mention), ("频道", message.channel.mention)]', 'event_kind("message_delete"),', '"消息被删除"',
+        'footer=f"作者 ID: {message.author.id}",',
+    ]),
+    ("serverlog member", SERVERLOG, '"成员加入"', [
+        'event_kind("member_join"),', '"成员加入"', 'f"{member.mention} 加入了服务器",',
+        '("账号创建于", discord.utils.format_dt(member.created_at, "R")),', '("当前成员数", str(member.guild.member_count)),',
+        'footer=f"用户 ID: {member.id}",',
+    ]),
+    ("serverlog nickname", SERVERLOG, '"昵称变更"', [
+        'event_kind("nick_change"),', '"昵称变更"', '("成员", after.mention, False),', '("之前", before.nick or "*（无）*"),',
+        '("之后", after.nick or "*（无）*"),', 'footer=f"用户 ID: {after.id}",',
+    ]),
+    ("serverlog ban", SERVERLOG, '"成员被封禁"', [
+        'event_kind("member_ban"), "成员被封禁", f"**{user}** 被封禁", fields=fields, footer=f"用户 ID: {user.id}"',
+    ]),
+    ("serverlog channel", SERVERLOG, '"频道已创建"', [
+        'event_kind("channel_create"),', '"频道已创建"', 'f"{channel.mention}（`{channel.name}`）",',
+    ]),
+    ("serverlog role", SERVERLOG, '"身份组已创建"', [
+        'event_kind("role_create"),', '"身份组已创建"', 'f"{role.mention}（`{role.name}`）",',
+    ]),
+    ("serverlog voice", SERVERLOG, '"加入语音"', [
+        'kind, title = event_kind("voice_join"), "加入语音"', 'text = f"{member.mention} → {after.channel.mention}"',
+        'card = embed(kind, title, text, footer=f"用户 ID: {member.id}")',
+    ]),
+    ("serverlog server", SERVERLOG, '"服务器设置已更新"', [
+        'changes.append(f"名称: `{before.name}` → `{after.name}`")', r'card = embed(event_kind("guild_update"), "服务器设置已更新", "\n".join(changes))',
+    ]),
+]
+SHAPE_WINDOW = 900  # 一条消息的代码不会比这更长；定位句前后各看这么多字符
+
+
+@pytest.mark.parametrize("name, path, anchor, pieces", SHAPES, ids=[shape[0] for shape in SHAPES])
+def test_message_shapes_match_the_source(name, path, anchor, pieces):
+    source = _read(path)
+    assert source.count(anchor) == 1, f"{path} 里的定位句应当只出现一次：{anchor}"
+    at = source.index(anchor)
+    window = source[max(0, at - SHAPE_WINDOW): at + SHAPE_WINDOW]
+    position = 0
+    for piece in pieces:
+        found = window.find(piece, position)
+        assert found != -1, f"{name}: 没有按顺序找到 {piece}"
+        position = found + len(piece)

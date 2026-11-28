@@ -10,7 +10,9 @@ window.DashboardUI = (() => {
         }
         const text = strings[key];
         if (text === undefined) { if (globalThis.console) console.warn('missing console string', key); return key; }
-        return Object.entries(vars).reduce((out, [name, value]) => out.replaceAll('{' + name + '}', String(value)), text);
+        // One pass with a function: a value is put in as written, so `$&` in a role name or a value that looks like
+        // another placeholder is never interpreted.
+        return text.replace(/\{(\w+)\}/g, (whole, name) => (Object.hasOwn(vars, name) ? String(vars[name]) : whole));
     }
     const keyOf = field => field.id || field.name || field.className;
     // Unnamed controls (e.g. log level chips) are told apart by their position in the page.

@@ -365,8 +365,10 @@
     "note": {
       "deleted": "（这条消息已被删除）",
       "no_channel": "还没选频道。",
+      "spoiler": "（下面是遮住的文字，在 Discord 里点一下才显示）",
       "giveaway": {
-        "no_end": "结束时间还没填，或者已经过了。"
+        "no_end": "结束时间还没填，或者已经过了。",
+        "bad_winners": "中奖人数要在 1 到 20 之间，照这样建不了抽奖。"
       },
       "moderation": {
         "at": "第 {n} 次警告",
@@ -425,7 +427,7 @@
         "command": "play",
         "error_id": "3F9A1C2E",
         "deleted_message": "今晚谁上分",
-        "created": "2 年前",
+        "created": "2年前",
         "count": "128",
         "nick_before": "sk8",
         "nick_after": "滑板猫",

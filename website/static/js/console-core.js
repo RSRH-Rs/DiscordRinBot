@@ -163,6 +163,7 @@ window.Console = (() => {
             state.pending = DashboardUI.loading(root, async () => {
                 await state.def.load();
                 state.loaded = true;
+                document.dispatchEvent(new CustomEvent('console:loaded', {detail: {slug}}));
                 window.DashboardExtras?.refreshSelects?.();
                 window.DashboardPreview?.refresh?.();
                 dependencies(root);

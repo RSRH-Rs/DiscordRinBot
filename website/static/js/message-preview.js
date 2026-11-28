@@ -92,22 +92,22 @@ window.DashboardPreview = (() => {
         }else{
             el('rr-title').value='找到你的同好';el('rr-content').value='喜欢听歌，还是一起打游戏？\n点下面的按钮，选一个属于你的小角落吧。';
         }
-        DashboardUI.changed('pg-'+kind);refresh();
+        DashboardUI.changed('pg-'+kind);redraw();
     }
-    function refresh(){
-        refreshWelcome();refreshRoles();window.PreviewKit?.refreshAll();
-    }
+    function redraw(){refreshWelcome();refreshRoles();}
+    // Called by the console after a page has loaded its settings: every preview may have new data.
+    function refresh(){redraw();window.PreviewKit?.refreshAll();}
     document.addEventListener('DOMContentLoaded',()=>{
         for(const kind of ['welcome','roles']){
             const root=el('pg-'+kind);if(!root)continue;
             const button=document.createElement('button');button.type='button';button.className='btn btn--text';button.textContent='用小凛的示例';button.onclick=()=>sample(kind,button);
             root.querySelector('[data-sample-slot]').append(button);
-            root.addEventListener('input',refresh);root.addEventListener('change',refresh);
+            root.addEventListener('input',redraw);root.addEventListener('change',redraw);
         }
         ['w-msg','w-fmsg'].forEach(id=>tools(el(id),['%member%','%server%']));
         ['w-thumb','w-image'].forEach(id=>tools(el(id),['%avatar%','%server_avatar%']));
         new MutationObserver(refreshRoles).observe(el('rr-roles-list'),{childList:true,subtree:true});
-        refresh();
+        redraw();
     });
     return {refresh,formatWelcome,imageKind,insertToken};
 })();

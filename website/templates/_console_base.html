@@ -13,10 +13,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" onload="this.rel='stylesheet'">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/console.css') }}?v=20261108h">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/console.css') }}?v=20261108i">
     {% block head %}{% endblock %}
 </head>
-<body data-current-guild="{{ current_guild.name if current_guild else '' }}">
+{#- Discord renders a mention with the display name; the OAuth user object only exposes the username as .name. -#}
+{%- set user_display = ((user._payload.global_name if user is defined and user and user._payload is defined else none) or (user.name if user is defined and user else '')) %}
+<body data-current-guild="{{ current_guild.name if current_guild else '' }}" data-user-display="{{ user_display }}">
 <div class="shell" id="shell">
     <aside class="sidebar" id="sideNav">
         <a class="brand-row" href="/">
@@ -105,7 +107,7 @@
 {% block palette %}{% endblock %}
 <script type="application/json" id="console-strings">{{ console_strings()|tojson }}</script>
 <script src="{{ url_for('static', filename='js/theme.js') }}?v=20261108b"></script>
-<script src="{{ url_for('static', filename='js/dashboard-ui.js') }}?v=20261108c"></script>
+<script src="{{ url_for('static', filename='js/dashboard-ui.js') }}?v=20261108d"></script>
 <script src="{{ url_for('static', filename='js/dashboard-extras.js') }}?v=20261108b"></script>
 <script src="{{ url_for('static', filename='js/server-switcher.js') }}?v=20261108b"></script>
 {% block scripts %}{% endblock %}
