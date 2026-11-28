@@ -45,6 +45,15 @@ window.PreviewKit = (() => {
         return out;
     }
 
+    // A length of time the way the bot writes it (rincore.durations.format_duration): 1天 1小时, seconds dropped once there are days.
+    function duration(seconds, t) {
+        const total = Math.max(0, Math.floor(Number(seconds)) || 0);
+        const d = Math.floor(total / 86400), h = Math.floor(total % 86400 / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+        const part = (n, unit) => t('preview.bot.duration.' + unit, {n});
+        const parts = [d && part(d, 'days'), h && part(h, 'hours'), m && part(m, 'minutes'), s && !d && part(s, 'seconds')].filter(Boolean);
+        return parts.join(' ') || part(0, 'seconds');
+    }
+
     /* ── Reading the form ── */
     function picked(id) {
         const select = el(id);
@@ -154,5 +163,5 @@ window.PreviewKit = (() => {
         if (slug) refresh(slug);
     });
 
-    return {segments, mention, plain, people, picked, number, checked, tab, register, models, paint, refresh, refreshAll};
+    return {segments, mention, plain, duration, people, picked, number, checked, tab, register, models, paint, refresh, refreshAll};
 })();

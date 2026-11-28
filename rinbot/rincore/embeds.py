@@ -138,3 +138,12 @@ def giveaway_ended(prize: str, giveaway_id: int, winner_ids: Sequence[int]) -> d
             footer=f"抽奖 #{giveaway_id}",
         )
     return build("log", f"抽奖结束：{prize}", "没有符合条件的参加者。", footer=f"抽奖 #{giveaway_id}")
+
+
+def giveaway_won(prize: str, winner_ids: Sequence[int], host_id: Optional[int]) -> str:
+    """开奖后发在频道里的那句话。网页发起的抽奖可能没有发起人（存成 0），这时不提“请联系谁”。"""
+    winners = ", ".join(f"<@{uid}>" for uid in winner_ids)
+    text = f"🎉 恭喜 {winners} 赢得了 **{prize}**！"
+    if host_id:
+        text += f"\n请联系 <@{host_id}> 领取奖品。"
+    return text

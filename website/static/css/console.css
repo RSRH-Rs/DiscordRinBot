@@ -677,7 +677,7 @@ a.server-row:hover .server-name { color: var(--accent-text); }
 .preview-field--wide { grid-column: 1 / -1; }
 .preview-field-name { font-size: 12px; font-weight: 600; color: #F3F3F5; }
 .preview-footer { margin-top: 8px; font-size: 11px; color: #B5BAC1; }
-.preview-button { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 4px; background: #5865F2; color: #FFFFFF; font-size: 13px; font-weight: 500; }
+.preview-button { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 4px; background: #248046; color: #FFFFFF; font-size: 13px; font-weight: 500; }
 
 .rr-list { display: flex; flex-direction: column; gap: 8px; }
 .rr-list:empty { display: none; }

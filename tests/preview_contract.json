@@ -39,7 +39,8 @@
     "serverlog.voice": "log",
     "serverlog.server": "warning",
     "botlog.error": "error",
-    "botlog.config": "success"
+    "botlog.config": "success",
+    "botlog.warning": "warning"
   },
   "events": {
     "moderation.warn": "warn",
@@ -55,5 +56,18 @@
     "serverlog.role": "role_create",
     "serverlog.voice": "voice_join",
     "serverlog.server": "guild_update"
-  }
+  },
+  "duration_cases": [
+    {"seconds": 0, "text": "0秒"},
+    {"seconds": 45, "text": "45秒"},
+    {"seconds": 60, "text": "1分钟"},
+    {"seconds": 90, "text": "1分钟 30秒"},
+    {"seconds": 300, "text": "5分钟"},
+    {"seconds": 600, "text": "10分钟"},
+    {"seconds": 3600, "text": "1小时"},
+    {"seconds": 5400, "text": "1小时 30分钟"},
+    {"seconds": 86400, "text": "1天"},
+    {"seconds": 90061, "text": "1天 1小时 1分钟"},
+    {"seconds": 604800, "text": "7天"}
+  ]
 }

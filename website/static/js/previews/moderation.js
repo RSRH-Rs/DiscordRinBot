@@ -30,13 +30,13 @@
         const bot = key => t('preview.bot.moderation.' + key);
         const note = (key, vars, tone) => ({type: 'note', text: t('preview.note.moderation.' + key, vars), ...(tone ? {tone} : {})});
         const target = kit.people.reaper.name, pinged = kit.mention('@' + target);
-        const minutes = Math.floor(whole(state.duration) / 60), reason = t('preview.sample.moderation.reason');
+        const duration = kit.duration(state.duration, t), reason = t('preview.sample.moderation.reason');
         const {steps, repeatMute, unreachable} = ladder(state);
 
         const blocks = [];
         for (const step of steps) {
             const reply = kit.segments(bot('warned'), {member: target, n: step.n, case: 12, reason});
-            if (step.outcome) reply.push({text: '\n'}, ...kit.segments(bot('auto_' + step.outcome), {member: pinged, n: step.n, minutes}));
+            if (step.outcome) reply.push({text: '\n'}, ...kit.segments(bot('auto_' + step.outcome), {member: pinged, n: step.n, duration}));
             blocks.push(note('at', {n: step.n}), {type: 'chat', messages: [{from: 'bot', text: reply}]});
             if (step.outcome === 'mute' && repeatMute) blocks.push(note('repeat', {n: step.n}));
         }
@@ -52,7 +52,7 @@
             fields: [
                 {name: bot('field_member'), value: kit.segments(bot('field_member_value'), {member: pinged, id: t('preview.sample.id')}), inline: true},
                 {name: bot('field_moderator'), value: kit.segments('{who}', {who: kit.mention('@' + moderator)}), inline: true},
-                ...(action === 'mute' ? [{name: bot('field_duration'), value: kit.segments(bot('field_duration_value'), {minutes}), inline: true}] : []),
+                ...(action === 'mute' ? [{name: bot('field_duration'), value: [{text: duration}], inline: true}] : []),
                 {name: bot('field_reason'), value: [{text: why}], inline: false},
             ],
         });

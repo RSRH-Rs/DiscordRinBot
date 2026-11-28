@@ -32,6 +32,15 @@
                 ],
                 footer: plain(segments(bot('footer'), {id})),
             }),
+            // What Rin writes when a missing permission stopped her; the sample is an automod mute that could not happen.
+            warning: () => ({
+                kind: 'warning', author: author('warning'), title: bot('warn_title'),
+                fields: [
+                    {name: bot('field_member'), value: one(mention('@' + kit.people.reaper.name)), inline: true},
+                    {name: bot('field_reason'), value: one(bot('warn_reason')), inline: true},
+                ],
+                footer: plain(segments(bot('footer'), {id})),
+            }),
             config: () => ({
                 kind: 'success', author: author('config'), title: bot('config_title'),
                 fields: [{name: bot('field_actor'), value: one(state.actor || kit.people.ame.name), inline: true}],
@@ -39,9 +48,7 @@
             }),
         };
         const cards = state.kinds.filter(kind => entries[kind]).map(kind => entries[kind]());
-        // Nothing in the bot or the site writes these two levels yet; say so instead of drawing an entry that never comes.
-        const silent = state.kinds.some(kind => kind === 'warning' || kind === 'info');
-        return frame(state, t, cards, silent ? ['no_such_logs'] : []);
+        return frame(state, t, cards, []);
     }
 
     function serverlog(state, t) {

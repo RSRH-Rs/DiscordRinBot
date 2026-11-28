@@ -364,7 +364,7 @@
                 {% call row(tr('logs.channel'), tr('logs.channel_hint'), 'bl-ch', depends='bl-enabled') %}<select class="select" id="bl-ch" data-search="{{ tr('logs.channel') }}"><option value="0">{{ tr('logs.off') }}</option></select>{% endcall %}
                 {% call row(tr('logs.levels'), tr('logs.levels_hint'), None, depends='bl-enabled', block=True) %}
                 <div class="check-list">
-                    {%- for kind in ['error', 'warning', 'info', 'config'] %}
+                    {%- for kind in ['error', 'warning', 'config'] %}
                     <label class="check-chip"><input type="checkbox" value="{{ kind }}" data-log-kind>{{ tr('logs.level.' ~ kind) }}</label>
                     {%- endfor %}
                 </div>
@@ -414,11 +414,11 @@
 <script src="{{ url_for('static', filename='js/modules/leveling.js') }}?v=20261108d"></script>
 <script src="{{ url_for('static', filename='js/modules/utility.js') }}?v=20261108c"></script>
 <script src="{{ url_for('static', filename='js/modules/logs.js') }}?v=20261108b"></script>
-<script src="{{ url_for('static', filename='js/preview-kit.js') }}?v=20261108d"></script>
+<script src="{{ url_for('static', filename='js/preview-kit.js') }}?v=20261108e"></script>
 <script src="{{ url_for('static', filename='js/previews/giveaway.js') }}?v=20261108c"></script>
-<script src="{{ url_for('static', filename='js/previews/moderation.js') }}?v=20261108b"></script>
-<script src="{{ url_for('static', filename='js/previews/automod.js') }}?v=20261108b"></script>
+<script src="{{ url_for('static', filename='js/previews/moderation.js') }}?v=20261108c"></script>
+<script src="{{ url_for('static', filename='js/previews/automod.js') }}?v=20261108c"></script>
 <script src="{{ url_for('static', filename='js/previews/leveling.js') }}?v=20261108a"></script>
-<script src="{{ url_for('static', filename='js/previews/logs.js') }}?v=20261108a"></script>
+<script src="{{ url_for('static', filename='js/previews/logs.js') }}?v=20261108b"></script>
 <script src="{{ url_for('static', filename='js/message-preview.js') }}?v=20261108d"></script>
 {% endblock %}

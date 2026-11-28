@@ -9,11 +9,12 @@ from typing import Literal
 
 from discord.ext import tasks
 
-from _botlog_helper import audit
+from _botlog_helper import audit, warn_once
 from _perms import require
 from _messages import embed, send_moved
 from _inputs import choices
 from discord import app_commands
+from rincore.durations import format_duration
 from rincore.embeds import event_kind
 from rincore.textmatch import find_badword, find_links, host_of, is_whitelisted
 
@@ -148,6 +149,7 @@ class AutoMod(commands.Cog):
                     try:
                         await channel.get_partial_message(mid).delete()
                     except discord.Forbidden:
+                        await self._warn_blocked(channel, guild)
                         break
                     except discord.HTTPException:
                         pass
@@ -230,9 +232,30 @@ class AutoMod(commands.Cog):
             until = discord.utils.utcnow() + datetime.timedelta(seconds=duration)
             await member.timeout(until, reason=reason)
         except discord.Forbidden:
-            print(
-                "[automod] 禁言失败：bot 缺少『超时成员(Moderate Members)』权限，或 bot 身份组层级低于该成员"
+            # 只打印在后台的话管理员永远看不到；写进系统日志的“警告”里
+            await warn_once(
+                self.bot,
+                member.guild.id,
+                "automod_mute",
+                "自动审核没能禁言成员",
+                **{
+                    "成员": member.mention,
+                    "原因": "小凛缺少“超时成员”权限，或者身份组排在这位成员下面",
+                },
             )
+
+    async def _warn_blocked(self, channel, guild=None):
+        """删不掉消息或发不出提示（缺权限）：写一条警告到系统日志。"""
+        await warn_once(
+            self.bot,
+            (guild or channel.guild).id,
+            "automod_message",
+            "自动审核没能处理一条消息",
+            **{
+                "频道": getattr(channel, "mention", None) or f"<#{channel.id}>",
+                "原因": "小凛在这个频道缺少“管理消息”或“发送消息”权限",
+            },
+        )
 
     def _is_ignored(self, cfg: dict, channel_id: int, member: discord.Member) -> bool:
         """检查频道或身份组是否在忽略列表中"""
@@ -312,18 +335,18 @@ class AutoMod(commands.Cog):
                 await self._mute_user(message.author, "刷屏", mute_dur)
                 try:
                     await message.channel.send(
-                        f"🔇 {message.author.mention} 因刷屏被小凛禁言 {mute_dur // 60} 分钟。",
+                        f"🔇 {message.author.mention} 因刷屏被小凛禁言 {format_duration(mute_dur)}。",
                         delete_after=10,
                     )
                 except discord.Forbidden:
-                    print("[automod] 刷屏提示发送失败：bot 在该频道无发送权限")
+                    await self._warn_blocked(message.channel)
                 e = embed(
                     event_kind("automod"),
                     "自动审核：刷屏",
                     fields=[
                         ("成员", message.author.mention),
                         ("频道", message.channel.mention),
-                        ("处理", f"禁言 {mute_dur // 60} 分钟"),
+                        ("处理", f"禁言 {format_duration(mute_dur)}"),
                     ],
                     timestamp=discord.utils.utcnow(),
                 )
@@ -356,9 +379,7 @@ class AutoMod(commands.Cog):
                         delete_after=8,
                     )
                 except discord.Forbidden:
-                    print(
-                        "[automod] 重复消息处理失败：bot 缺少『管理消息』权限（无法删除消息）"
-                    )
+                    await self._warn_blocked(message.channel)
                 e = embed(
                     event_kind("automod"),
                     "自动审核：重复消息",
@@ -388,7 +409,7 @@ class AutoMod(commands.Cog):
                         delete_after=8,
                     )
                 except discord.Forbidden:
-                    pass
+                    await self._warn_blocked(message.channel)
                 e = embed(
                     event_kind("automod"),
                     "自动审核：违禁词",
@@ -421,7 +442,7 @@ class AutoMod(commands.Cog):
                                 delete_after=8,
                             )
                         except discord.Forbidden:
-                            pass
+                            await self._warn_blocked(message.channel)
                         e = embed(
                             event_kind("automod"),
                             "自动审核：链接",
@@ -453,7 +474,7 @@ class AutoMod(commands.Cog):
                             delete_after=8,
                         )
                     except discord.Forbidden:
-                        pass
+                        await self._warn_blocked(message.channel)
                     e = embed(
                         event_kind("automod"),
                         "自动审核：大写",
@@ -488,7 +509,7 @@ class AutoMod(commands.Cog):
                 ("大写过滤", f"{status_emoji(cfg['anti_caps'])} (>{cfg['caps_threshold']}%)"),
                 ("重复消息", f"{status_emoji(cfg['anti_repeat'])} ({cfg['repeat_threshold']}次触发)"),
                 ("日志频道", log_ch.mention if log_ch else "未设置"),
-                ("禁言时长", f"{cfg.get('mute_duration', 300) // 60} 分钟"),
+                ("禁言时长", format_duration(cfg.get("mute_duration", 300))),
             ],
             footer="开关和参数在控制台的「自动审核」里修改",
         )

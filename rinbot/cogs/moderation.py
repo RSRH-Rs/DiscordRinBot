@@ -26,6 +26,7 @@ import os
 import time
 from typing import Literal, Optional
 
+from _botlog_helper import warn_once
 from rincore import cases, durations
 from rincore.cases import ACTION_NAMES
 from rincore.embeds import EVENT_KINDS, event_kind
@@ -217,6 +218,7 @@ class Moderation(commands.Cog):
                 )
                 return f"🔨 {member.mention} 的警告数已达 {count} 次，已自动封禁。"
             except discord.Forbidden:
+                await self._warn_auto_failed(guild, member, "封禁")
                 return None
 
         # 踢出阈值
@@ -235,6 +237,7 @@ class Moderation(commands.Cog):
                 )
                 return f"👢 {member.mention} 的警告数已达 {count} 次，已自动踢出。"
             except discord.Forbidden:
+                await self._warn_auto_failed(guild, member, "踢出")
                 return None
 
         # 禁言阈值
@@ -250,19 +253,32 @@ class Moderation(commands.Cog):
                     seconds=mute_duration
                 )
                 await member.timeout(until, reason=f"警告数达到禁言阈值 ({count}次)")
+                # 和 /mute 的回复同一种写法：一天写成“1天”，不是“1440 分钟”
+                duration_text = durations.format_duration(mute_duration)
                 await self._log_case(
                     guild,
                     "mute",
                     member,
                     guild.me,
                     f"警告数达到阈值自动禁言 ({count}次警告)",
-                    f"{mute_duration // 60} 分钟",
+                    duration_text,
                 )
-                return f"🔇 {member.mention} 的警告数已达 {count} 次，已自动禁言 {mute_duration // 60} 分钟。"
+                return f"🔇 {member.mention} 的警告数已达 {count} 次，已自动禁言 {duration_text}。"
             except discord.Forbidden:
+                await self._warn_auto_failed(guild, member, "禁言")
                 return None
 
         return None
+
+    async def _warn_auto_failed(self, guild: discord.Guild, member: discord.Member, action_name: str) -> None:
+        """自动处罚因为权限没做成：写一条警告到系统日志，管理员才知道要去调权限。"""
+        await warn_once(
+            self.bot,
+            guild.id,
+            f"warn_auto_{action_name}",
+            f"警告次数到了，但自动{action_name}没有成功",
+            **{"成员": member.mention, "原因": "小凛缺少相应的权限，或者身份组排在这位成员下面"},
+        )
 
     def _parse_duration(self, s: str) -> Optional[int]:
         """解析时长字符串 → 秒数（共享实现见 rincore.durations）"""

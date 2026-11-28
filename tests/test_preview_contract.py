@@ -10,12 +10,14 @@ import re
 
 import pytest
 
-from rincore.embeds import COLORS, EVENT_KINDS, LOG_LEVELS, giveaway_running
+from rincore.durations import format_duration
+from rincore.embeds import COLORS, EVENT_KINDS, LOG_LEVELS, giveaway_running, giveaway_won
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 EMBEDS = "rinbot/rincore/embeds.py"
 CASES = "rinbot/rincore/cases.py"
+DURATIONS = "rinbot/rincore/durations.py"
 GIVEAWAY = "rinbot/cogs/giveaway.py"
 MODERATION = "rinbot/cogs/moderation.py"
 LEVELING = "rinbot/cogs/leveling.py"
@@ -37,7 +39,7 @@ SOURCES: dict[str, list[tuple[str, str]]] = {
     "giveaway.footer": [(EMBEDS, "点下方按钮参加")],
     "giveaway.button": [(GIVEAWAY, "🎉 参加抽奖!"), (ROUTES, "🎉 参加抽奖!")],
     "moderation.warned": [(MODERATION, r"⚠️ **{member}** 已被警告。(第 {total} 次 | 案件 #{case_id})\n📝 原因: {reason}")],
-    "moderation.auto_mute": [(MODERATION, "🔇 {member.mention} 的警告数已达 {count} 次，已自动禁言 {mute_duration // 60} 分钟。")],
+    "moderation.auto_mute": [(MODERATION, "🔇 {member.mention} 的警告数已达 {count} 次，已自动禁言 {duration_text}。")],
     "moderation.auto_kick": [(MODERATION, "👢 {member.mention} 的警告数已达 {count} 次，已自动踢出。")],
     "moderation.auto_ban": [(MODERATION, "🔨 {member.mention} 的警告数已达 {count} 次，已自动封禁。")],
     "moderation.case_title": [(MODERATION, "案件 #{case['case_no']}：{ACTION_NAMES.get(case['action'], case['action'])}")],
@@ -49,13 +51,12 @@ SOURCES: dict[str, list[tuple[str, str]]] = {
     "moderation.field_member_value": [(MODERATION, "<@{case['user_id']}>（{case['user_id']}）")],
     "moderation.field_moderator": [(MODERATION, "管理员")],
     "moderation.field_duration": [(MODERATION, "时长")],
-    "moderation.field_duration_value": [(MODERATION, "{mute_duration // 60} 分钟")],
     "moderation.field_reason": [(MODERATION, "原因")],
     "moderation.reason_mute": [(MODERATION, "警告数达到阈值自动禁言 ({count}次警告)")],
     "moderation.reason_kick": [(MODERATION, "警告数达到阈值自动踢出 ({count}次警告)")],
     "moderation.reason_ban": [(MODERATION, "警告数达到阈值自动封禁 ({count}次警告)")],
     "leveling.notice": [(LEVELING, "🎉 恭喜 **{message.author.mention}**！你升级到了 **Level {new_level}**！✨")],
-    "automod.spam": [(AUTOMOD, "🔇 {message.author.mention} 因刷屏被小凛禁言 {mute_dur // 60} 分钟。")],
+    "automod.spam": [(AUTOMOD, "🔇 {message.author.mention} 因刷屏被小凛禁言 {format_duration(mute_dur)}。")],
     "automod.repeat": [(AUTOMOD, "⚠️ {message.author.mention} 请不要发送重复消息。")],
     "automod.badword": [(AUTOMOD, "⚠️ {message.author.mention} 你的消息包含违禁内容，已被小凛删除。")],
     "automod.link": [(AUTOMOD, "🔗 {message.author.mention} 不允许在此发送链接。")],
@@ -68,7 +69,11 @@ SOURCES: dict[str, list[tuple[str, str]]] = {
     "automod.field_member": [(AUTOMOD, "成员")],
     "automod.field_channel": [(AUTOMOD, "频道")],
     "automod.field_action": [(AUTOMOD, "处理")],
-    "automod.field_action_value": [(AUTOMOD, "禁言 {mute_dur // 60} 分钟")],
+    "automod.field_action_value": [(AUTOMOD, "禁言 {format_duration(mute_dur)}")],
+    "duration.days": [(DURATIONS, "{d}天")],
+    "duration.hours": [(DURATIONS, "{h}小时")],
+    "duration.minutes": [(DURATIONS, "{m}分钟")],
+    "duration.seconds": [(DURATIONS, "{s}秒")],
     "automod.field_content": [(AUTOMOD, "内容")],
     "automod.field_word": [(AUTOMOD, "触发词")],
     "automod.field_word_value": [(AUTOMOD, "||{word}||")],
@@ -76,6 +81,11 @@ SOURCES: dict[str, list[tuple[str, str]]] = {
     "botlog.author": [(BOTLOG, "系统日志 · {label}"), (ROUTES, "系统日志 · {label}")],
     "botlog.level_error": [(EMBEDS, "错误")],
     "botlog.level_config": [(EMBEDS, "配置变更")],
+    "botlog.level_warning": [(EMBEDS, "警告")],
+    "botlog.warn_title": [(AUTOMOD, "自动审核没能禁言成员")],
+    "botlog.warn_reason": [(AUTOMOD, "小凛缺少“超时成员”权限，或者身份组排在这位成员下面")],
+    "botlog.field_member": [(AUTOMOD, "成员")],
+    "botlog.field_reason": [(AUTOMOD, "原因")],
     "botlog.error_title": [(BOTLOG, "出错了（错误编号 {error_id}）")],
     "botlog.error_body": [(BOTLOG, "指令执行失败: /{cmd}")],
     "botlog.field_user": [(BOTLOG, "用户")],
@@ -221,7 +231,7 @@ SHAPES = [
     ]),
     ("automod spam", AUTOMOD, '"自动审核：刷屏"', [
         'event_kind("automod"),', '"自动审核：刷屏"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
-        '("处理", f"禁言 {mute_dur // 60} 分钟"),',
+        '("处理", f"禁言 {format_duration(mute_dur)}"),',
     ]),
     ("automod repeat", AUTOMOD, '"自动审核：重复消息"', [
         'event_kind("automod"),', '"自动审核：重复消息"', '("成员", message.author.mention),', '("频道", message.channel.mention),',
@@ -242,13 +252,21 @@ SHAPES = [
     ("botlog entry", BOTLOG, 'author=f"系统日志 · {label}"', [
         "fields=[(k, v) for k, v in fields.items()],", 'author=f"系统日志 · {label}"', 'footer=f"Guild ID: {guild_id}",',
     ]),
+    ("botlog warning", AUTOMOD, '"自动审核没能禁言成员"', [
+        'warn_once(', '"automod_mute",', '"自动审核没能禁言成员"', '"成员": member.mention,',
+        '"原因": "小凛缺少“超时成员”权限，或者身份组排在这位成员下面",',
+    ]),
     ("botlog error", BOTLOG, 'f"指令执行失败: /{cmd}"', [
         'f"指令执行失败: /{cmd}"', '"用户": ctx.author.mention,', '"频道": getattr(ctx.channel, "mention", "私信"),',
     ]),
     ("site config entry", ROUTES, 'footer=f"网页控制台 · Guild ID: {guild_id}"', [
         'fields=[("操作者", actor)] + list(fields.items()),', 'author=f"系统日志 · {label}"', 'footer=f"网页控制台 · Guild ID: {guild_id}"',
     ]),
-    ("site giveaway button", ROUTES, '"label": "🎉 参加抽奖!"', ['"style": 1,', '"label": "🎉 参加抽奖!"']),
+    ("site giveaway button", ROUTES, '"label": "🎉 参加抽奖!"', ['"style": 3,', '"label": "🎉 参加抽奖!"']),
+    ("bot giveaway button", GIVEAWAY, 'label="🎉 参加抽奖!"', ['label="🎉 参加抽奖!"', "style=discord.ButtonStyle.success,"]),
+    ("moderation auto mute", MODERATION, 'f"警告数达到阈值自动禁言 ({count}次警告)"', [
+        "duration_text = durations.format_duration(mute_duration)", 'f"警告数达到阈值自动禁言 ({count}次警告)"', "duration_text,",
+    ]),
     ("serverlog message", SERVERLOG, '"消息被删除"', [
         'fields = [("作者", message.author.mention), ("频道", message.channel.mention)]', 'event_kind("message_delete"),', '"消息被删除"',
         'footer=f"作者 ID: {message.author.id}",',
@@ -293,3 +311,25 @@ def test_message_shapes_match_the_source(name, path, anchor, pieces):
         found = window.find(piece, position)
         assert found != -1, f"{name}: 没有按顺序找到 {piece}"
         position = found + len(piece)
+
+
+@pytest.mark.parametrize("case", CONTRACT["duration_cases"], ids=lambda c: str(c["seconds"]))
+def test_duration_cases_follow_the_bot(case):
+    """预览用同一张表核对自己拼出来的时长（website/tests/preview_pages.test.cjs）。"""
+    assert format_duration(case["seconds"]) == case["text"]
+
+
+def test_giveaway_winner_notice_leaves_out_an_unknown_host():
+    """网页发起的抽奖可能拿不到发起人（存成 0）；这时不能让人去联系 <@0>。"""
+    known = giveaway_won("耳机", [11, 22], 33)
+    assert known == "🎉 恭喜 <@11>, <@22> 赢得了 **耳机**！\n请联系 <@33> 领取奖品。"
+    for host in (0, None):
+        text = giveaway_won("耳机", [11], host)
+        assert text == "🎉 恭喜 <@11> 赢得了 **耳机**！"
+        assert "<@0>" not in text and "None" not in text
+
+
+def test_giveaway_cog_uses_the_shared_winner_notice():
+    source = _read(GIVEAWAY)
+    assert "giveaway_won(" in source
+    assert "请联系 <@{host_id}>" not in source

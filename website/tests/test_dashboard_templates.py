@@ -444,6 +444,15 @@ class DashboardTemplateTests(unittest.TestCase):
         html,_=self.render('server.html',user=plain)
         self.assertIn('data-user-display="jack"',html)
 
+    def test_bot_log_offers_only_levels_that_have_entries(self):
+        html,_=self.render('server.html')
+        start=html.index('id="pg-botlog"');page=html[start:html.index('</section>',start)]
+        self.assertEqual(re.findall(r'value="([a-z_]+)" data-log-kind',page),['error','warning','config'])
+
+    def test_preview_button_is_discords_success_green(self):
+        css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
+        self.assertIn('background: #248046',re.search(r'\n\.preview-button\s*\{([^}]*)\}',css).group(1))
+
     def test_spoiler_shows_on_hover(self):
         css=(ROOT/'static/css/console.css').read_text(encoding='utf-8')
         self.assertRegex(css,r'\.preview-spoiler:hover\s*\{[^}]*color:\s*inherit')

@@ -15,14 +15,14 @@
         const note = (key, vars) => ({type: 'note', text: t('preview.note.automod.' + key, vars)});
         const sample = key => t('preview.sample.automod.' + key);
         const offender = kit.mention('@' + kit.people.reaper.name);
-        const minutes = Math.floor(whole(state.spam.mute) / 60);
+        const duration = kit.duration(state.spam.mute, t);
         const seconds = whole(state.spam.seconds), count = whole(state.spam.count), times = whole(state.repeat.times);
         const word = state.badwords.words[0];
 
         // rule -> [is it on, caption above the scene, what the member wrote, third field of the log entry, a number is missing]
         const rules = {
             spam: [state.spam.on, note('spam_caption', {seconds, count}), sample('spam'),
-                {name: bot('field_action'), value: kit.segments(bot('field_action_value'), {minutes}), inline: true}, seconds < 1 || count < 1],
+                {name: bot('field_action'), value: kit.segments(bot('field_action_value'), {duration}), inline: true}, seconds < 1 || count < 1],
             caps: [state.caps.on, note('caps_caption'), sample('caps'), {name: bot('field_content'), value: [{text: sample('caps')}], inline: false}],
             repeat: [state.repeat.on, note('repeat_caption', {times}), sample('repeat'),
                 {name: bot('field_content'), value: [{text: sample('repeat')}], inline: false}, times < 1],
@@ -38,7 +38,7 @@
             const [, caption, said, , missing] = rules[rule];
             blocks.push(caption, {type: 'chat', messages: [
                 {from: 'member', who: 'reaper', text: said, deleted: true},
-                {from: 'bot', text: kit.segments(bot(rule), {member: offender, minutes})},
+                {from: 'bot', text: kit.segments(bot(rule), {member: offender, duration})},
             ]});
             if (missing) blocks.push({...note('bad_number'), tone: 'warn'});
         }

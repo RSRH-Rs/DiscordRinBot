@@ -2835,7 +2835,8 @@ def setup_routes(app, discord):
                             "components": [
                                 {
                                     "type": 2,
-                                    "style": 1,
+                                    # 3 = 绿色，和机器人 /giveaway start 的按钮一样（有人参加后机器人重画时也是绿色）
+                                    "style": 3,
                                     "label": "🎉 参加抽奖!",
                                     "custom_id": "giveaway_enter",
                                 }

@@ -22,7 +22,7 @@ from _perms import require
 from _messages import embed
 from _inputs import Duration, choices, duration_autocomplete, is_zh
 from rincore import durations
-from rincore.embeds import giveaway_ended, giveaway_running
+from rincore.embeds import giveaway_ended, giveaway_running, giveaway_won
 from rincore import durations
 from rincore.throttle import Debouncer
 
@@ -318,11 +318,7 @@ class Giveaway(commands.Cog):
 
         # 发送开奖通知
         if winners:
-            winner_mentions = ", ".join(f"<@{uid}>" for uid in winners)
-            await channel.send(
-                f"🎉 恭喜 {winner_mentions} 赢得了 **{prize}**！\n"
-                f"请联系 <@{host_id}> 领取奖品。"
-            )
+            await channel.send(giveaway_won(prize, winners, host_id))
 
     # ─── 定时检查 ───
 

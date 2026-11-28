@@ -143,7 +143,7 @@ test('moderation: ladder shows the first time each outcome happens', () => {
 
 test('moderation: default settings', () => {
     const blocks = moderation();
-    assert.deepEqual(botTexts(blocks), ['⚠️ tiny_reaper 已被警告。(第 3 次 | 案件 #12)\n📝 原因: 刷屏\n🔇 @tiny_reaper 的警告数已达 3 次，已自动禁言 10 分钟。']);
+    assert.deepEqual(botTexts(blocks), ['⚠️ tiny_reaper 已被警告。(第 3 次 | 案件 #12)\n📝 原因: 刷屏\n🔇 @tiny_reaper 的警告数已达 3 次，已自动禁言 10分钟。']);
     const parts = chats(blocks)[0].messages[0].text;
     assert.deepEqual(parts.find(p => p.text === 'tiny_reaper'), {text: 'tiny_reaper', bold: true});
     assert.deepEqual(parts.find(p => p.text === '@tiny_reaper'), {text: '@tiny_reaper', mention: true});
@@ -155,7 +155,7 @@ test('moderation: one section per outcome, in the order they happen', () => {
     const blocks = moderation({kick: 5, ban: 7});
     assert.deepEqual(notes(blocks).slice(0, 3), ['第 3 次警告', '第 5 次警告', '第 7 次警告']);
     const lines = botTexts(blocks).map(s => s.split('\n')[2]);
-    assert.deepEqual(lines, ['🔇 @tiny_reaper 的警告数已达 3 次，已自动禁言 10 分钟。', '👢 @tiny_reaper 的警告数已达 5 次，已自动踢出。', '🔨 @tiny_reaper 的警告数已达 7 次，已自动封禁。']);
+    assert.deepEqual(lines, ['🔇 @tiny_reaper 的警告数已达 3 次，已自动禁言 10分钟。', '👢 @tiny_reaper 的警告数已达 5 次，已自动踢出。', '🔨 @tiny_reaper 的警告数已达 7 次，已自动封禁。']);
     assert.equal(notes(blocks).includes('之后每满 3 次再禁言一次。'), false);
 });
 
@@ -176,7 +176,7 @@ test('moderation: a log channel adds the case embed and the auto case', () => {
     assert.deepEqual(warn.fields.map(f => [f.name, text(f.value), f.inline]), [['成员', '@tiny_reaper（123456789012345678）', true], ['管理员', '@rainy_ame', true], ['原因', '刷屏', false]]);
     assert.equal(auto.kind, 'warning');
     assert.equal(auto.title, '案件 #13：禁言');
-    assert.deepEqual(auto.fields.map(f => [f.name, text(f.value), f.inline]), [['成员', '@tiny_reaper（123456789012345678）', true], ['管理员', '@小凛 Rin', true], ['时长', '10 分钟', true], ['原因', '警告数达到阈值自动禁言 (3次警告)', false]]);
+    assert.deepEqual(auto.fields.map(f => [f.name, text(f.value), f.inline]), [['成员', '@tiny_reaper（123456789012345678）', true], ['管理员', '@小凛 Rin', true], ['时长', '10分钟', true], ['原因', '警告数达到阈值自动禁言 (3次警告)', false]]);
 });
 
 test('moderation: kinds follow the contract table', () => {
@@ -208,8 +208,16 @@ test('moderation: empty thresholds count as zero', () => {
     assert.deepEqual(notes(moderation({mute: 2.9})).slice(0, 1), ['第 2 次警告']);
 });
 
-test('moderation: a 90-second mute reads 1 分钟', () => {
-    assert.match(botTexts(moderation({duration: 90}))[0], /已自动禁言 1 分钟。$/);
+test('moderation: the mute length reads the way the bot writes it', () => {
+    assert.match(botTexts(moderation({duration: 90}))[0], /已自动禁言 1分钟 30秒。$/);
+    assert.match(botTexts(moderation({duration: 86400}))[0], /已自动禁言 1天。$/);
+    assert.equal(text(field(embeds(moderation({duration: 5400, log: '日志'}))[1], '时长').value), '1小时 30分钟');
+});
+
+test('durations follow the shared case table', () => {
+    for (const c of contract.duration_cases) assert.equal(kit.duration(c.seconds, t), c.text, String(c.seconds));
+    for (const junk of [NaN, -5, undefined, null, '']) assert.equal(kit.duration(junk, t), '0秒');
+    assert.equal(kit.duration(90.9, t), '1分钟 30秒');
 });
 
 /* ── AutoMod ── */
@@ -225,14 +233,14 @@ test('automod: rules tab shows one scene per rule that is on', () => {
     const blocks = automod();
     assert.equal(chats(blocks).length, 1);
     assert.deepEqual(notes(blocks), ['5 秒内 5 条', AUTO_DELETE]);
-    assert.deepEqual(botTexts(blocks), ['🔇 @tiny_reaper 因刷屏被小凛禁言 5 分钟。']);
+    assert.deepEqual(botTexts(blocks), ['🔇 @tiny_reaper 因刷屏被小凛禁言 5分钟。']);
     assert.deepEqual(members(blocks).map(m => [m.who, m.deleted]), [['reaper', true]]);
     assert.ok(chats(blocks)[0].messages[1].text.some(p => p.mention && p.text === '@tiny_reaper'));
 });
 
 test('automod: order on the rules tab is spam, caps, repeat', () => {
     const blocks = automod({caps: {on: true}, repeat: {on: true, times: 4}});
-    assert.deepEqual(botTexts(blocks), ['🔇 @tiny_reaper 因刷屏被小凛禁言 5 分钟。', '📢 @tiny_reaper 请不要使用过多大写字母。', '⚠️ @tiny_reaper 请不要发送重复消息。']);
+    assert.deepEqual(botTexts(blocks), ['🔇 @tiny_reaper 因刷屏被小凛禁言 5分钟。', '📢 @tiny_reaper 请不要使用过多大写字母。', '⚠️ @tiny_reaper 请不要发送重复消息。']);
     assert.ok(notes(blocks).includes('连发 4 次'));
     assert.equal(members(blocks).every(m => m.deleted), true);
 });
@@ -294,7 +302,7 @@ test('automod: a log channel adds the log embed of the first scene', () => {
     assert.equal(rules.length, 1);
     assert.equal(rules[0].title, '自动审核：刷屏');
     assert.deepEqual(cells(rules[0]), [['成员', true], ['频道', true], ['处理', true]]);
-    assert.equal(text(field(rules[0], '处理').value), '禁言 5 分钟');
+    assert.equal(text(field(rules[0], '处理').value), '禁言 5分钟');
 
     const caps = embeds(automod({log: '审核日志', spam: {on: false}, caps: {on: true}, repeat: {on: true, times: 3}}))[0];
     assert.equal(caps.title, '自动审核：大写');
@@ -324,11 +332,11 @@ test('automod: an empty or zero number is shown as it is, with a warning', () =>
     assert.ok(notes(blocks).includes('0 秒内 0 条'));
     assert.ok(notes(blocks).includes('连发 0 次'));
     assert.deepEqual(warned(blocks), [BAD, BAD]);
-    assert.equal(botTexts(blocks)[0], '🔇 @tiny_reaper 因刷屏被小凛禁言 0 分钟。');
+    assert.equal(botTexts(blocks)[0], '🔇 @tiny_reaper 因刷屏被小凛禁言 0秒。');
     assert.deepEqual(warned(automod({spam: {on: true, seconds: 5, count: 0, mute: 300}})), [BAD]);
     assert.deepEqual(warned(automod({repeat: {on: true, times: 3}})), []);
     assert.deepEqual(warned(automod({spam: {on: false, seconds: 0, count: 0, mute: 0}})), []);
-    assert.match(botTexts(automod({spam: {on: true, seconds: 5, count: 5, mute: 86400}}))[0], /禁言 1440 分钟。$/);
+    assert.match(botTexts(automod({spam: {on: true, seconds: 5, count: 5, mute: 86400}}))[0], /禁言 1天。$/);
 });
 
 /* ── Leveling ── */
@@ -413,14 +421,26 @@ test('botlog: error and config show their sample entries', () => {
 
 test('botlog: entries follow the order of the checkboxes', () => {
     assert.deepEqual(embeds(botlog({kinds: ['config']})).map(e => e.author), ['系统日志 · 配置变更']);
-    assert.deepEqual(embeds(botlog({kinds: ['error', 'warning', 'info', 'config']})).map(e => e.author), ['系统日志 · 错误', '系统日志 · 配置变更']);
+    assert.deepEqual(embeds(botlog({kinds: ['error', 'warning', 'config']})).map(e => e.author), ['系统日志 · 错误', '系统日志 · 警告', '系统日志 · 配置变更']);
 });
 
-test('botlog: warning and info only add one note', () => {
-    const both = botlog({kinds: ['warning', 'info']});
-    assert.equal(embeds(both).length, 0);
-    assert.deepEqual(notes(both), ['小凛目前没有“警告”和“信息”这两类日志，勾选它们不会多发消息。']);
-    assert.equal(notes(botlog({kinds: ['error', 'info']})).length, 1);
+// A warning is what Rin writes when a missing permission stopped her; the sample is the automod mute that could not happen.
+test('botlog: warning shows something Rin could not do', () => {
+    const blocks = botlog({kinds: ['warning']});
+    assert.deepEqual(notes(blocks), []);
+    const [warning] = embeds(blocks);
+    assert.equal(warning.kind, contract.kinds['botlog.warning']);
+    assert.equal(warning.author, '系统日志 · 警告');
+    assert.equal(warning.title, '自动审核没能禁言成员');
+    assert.deepEqual(cells(warning), [['成员', '@tiny_reaper', true], ['原因', '小凛缺少“超时成员”权限，或者身份组排在这位成员下面', true]]);
+    assert.equal(warning.footer, 'Guild ID: 123456789012345678');
+});
+
+// "信息" has no checkbox any more; a server that saved it earlier just gets no entry for it.
+test('botlog: a level without entries is left out quietly', () => {
+    const blocks = botlog({kinds: ['info']});
+    assert.equal(embeds(blocks).length, 0);
+    assert.deepEqual(notes(blocks), []);
 });
 
 test('botlog: no channel, switch off, nothing checked each explain themselves', () => {
